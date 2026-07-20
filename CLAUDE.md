@@ -1,0 +1,119 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Projeye Genel Bakış
+
+DevBlog Starter, .NET Minimal API backend ve Angular frontend içeren, JWT kimlik doğrulamalı örnek bir blog uygulamasıdır. Bir öğrenme/starter projesidir, production'a hazır değildir — kodda `// TODO` ile işaretlenmiş kısımlar bilinçli sadeleştirmelerdir (bkz. Mimari Kararlar → Bilinen Borçlar).
+
+**Stack:** Backend `src/DevBlog.Api` — .NET 9 Minimal API, EF Core, SQLite, JWT bearer auth. Frontend `devblog-ui` — Angular 22, standalone component'ler, RxJS.
+
+### Çalıştırma Komutları
+
+Backend:
+```bash
+dotnet run --project src/DevBlog.Api/DevBlog.Api.csproj    # API'yi çalıştırır (başlangıçta migration + seed uygular)
+dotnet build DevBlog.slnx                                   # build
+```
+`https://localhost:56266` / `http://localhost:56267` üzerinde çalışır (`Properties/launchSettings.json`).
+
+EF Core migration komutları:
+```bash
+dotnet ef migrations add <Name> --project src/DevBlog.Api/DevBlog.Api.csproj
+dotnet ef database update --project src/DevBlog.Api/DevBlog.Api.csproj
+```
+Migration'lar uygulama açılışında otomatik uygulanır (`Program.cs` içinde `db.Database.Migrate()`), `DataSeeder.Seed(db)` ilk çalıştırmada admin kullanıcı + örnek post/yorum verisini ekler (herhangi bir kullanıcı zaten varsa atlanır).
+
+Frontend:
+```bash
+cd devblog-ui
+npm install
+npm start          # ng serve (development config, varsayılan http://localhost:4200)
+npm run build      # ng build (varsayılan production config)
+npm run watch      # ng build --watch --configuration development
+```
+
+### Notlar
+- Kök `README.md` Türkçe yazılmış ve .NET 10 belirtiyor; ancak `DevBlog.Api.csproj` gerçekte `net9.0` hedefliyor — target framework için `.csproj`'a güvenin, README'ye değil.
+- `docs/` ve `.github/workflows/` şu an sadece placeholder README içeriyor — henüz CI/CD kurulmamış.
+
+## Mimari Kararlar
+
+### Mevcut Durum
+
+Backend'de endpoint'ler özellik bazında statik sınıflar olarak gruplanıyor, her biri bir `Map(WebApplication app)` metoduna sahip (`Endpoints/PostsEndpoint.cs`, `CommentsEndpoint.cs`, `AuthEndpoint.cs`), ve `Program.cs`'in sonunda bağlanıyor. Controller yok. Request/response DTO'ları, kullanıldıkları endpoint dosyasının altında `record` olarak tanımlanıyor (örn. `CreatePostRequest` → `PostsEndpoint.cs`, `LoginRequest` → `AuthEndpoint.cs`).
+
+Veri modeli (`Models/`): `User` 1—* `Post` 1—* `Comment`, ilişkiler `AppDbContext.OnModelCreating` içinde yapılandırılıyor (`Post.Slug` ve `Post.PublishedAt` üzerinde index, `Post.Author` ve `Comment.Post` için FK). SQLite dosyası (`devblog.db`) API projesinin çalışma dizininde tutuluyor.
+
+Auth JWT bearer ile yapılıyor (`Microsoft.AspNetCore.Authentication.JwtBearer`), `POST /auth/login` token üretiyor, korumalı endpoint'lerde `.RequireAuthorization()` kullanılıyor (şu an sadece `POST /posts`). Claim'ler: `NameIdentifier` (user id), `Name`, `Role`.
+
+Frontend'de standalone component'ler `loadComponent` ile lazy route olarak yükleniyor (`app.routes.ts`): `post-list`, `post-detail`, `login` (`src/app/pages/` altında). İki servis (`src/app/services/`): `PostService` (`/posts*` için tipli HTTP çağrıları) ve `AuthService` (login/logout, token saklama) + `authInterceptor` fonksiyonel HTTP interceptor'ı (bearer token ekliyor, `app.config.ts` içinde `provideHttpClient(withInterceptors([...]))` ile kayıtlı).
+
+### Hedef Mimari
+
+Backend için hedeflenen katmanlama:
+
+```
+Endpoint  →  Service (iş mantığı)  →  Repository (veri erişimi)  →  AppDbContext
+```
+
+- **Endpoint**: yalnızca HTTP request/response, model binding ve authorization ile ilgilenir. İş mantığı veya sorgu içermez.
+- **Service**: iş kurallarını, doğrulamaları ve orkestrayonu içerir. Repository'ler üzerinden çalışır.
+- **Repository**: `AppDbContext`'e erişen tek katmandır; veri erişim mantığı (query, ekleme, güncelleme) burada yaşar.
+- **Kural: `AppDbContext` doğrudan bir endpoint'e enjekte edilemez.** Endpoint'ler `AppDbContext`'i değil, bir Service bağımlılığını almalıdır.
+
+Yeni endpoint/özellik eklenirken bu katmanlama izlenmelidir.
+
+### Bilinen Borçlar
+
+Aşağıdakiler mevcut kodda hedef mimariye veya production standartlarına henüz uymuyor; sessizce "düzeltilmemeli", kullanıcıyla konuşulmadan kapsam dışı refactor yapılmamalı:
+
+- **Hedef mimariye uyulmuyor:** `PostsEndpoint`, `CommentsEndpoint` ve `AuthEndpoint` içindeki tüm handler'lar `AppDbContext`'i doğrudan enjekte ediyor ve sorguları doğrudan endpoint içinde çalıştırıyor — Service/Repository katmanı yok. Bu, yukarıdaki hedef mimariye göre bilinen bir borçtur.
+- Şifreler base64 ile encode edilip düz metin gibi karşılaştırılıyor (`DataSeeder.cs`, `AuthEndpoint.cs`), gerçek hashing yok.
+- JWT imzalama secret'ı `Program.cs` ve `AuthEndpoint.cs` içinde ayrı ayrı hardcoded string olarak duruyor (ikisi senkron tutulmalı; config'e taşınmalı).
+- CORS herhangi bir origin/method/header'a izin veriyor.
+- `POST /posts` içinde slug benzersizliği doğrulanmıyor.
+- Frontend JWT'yi httpOnly cookie yerine `localStorage`'da tutuyor.
+- **Naming convention'a uyulmuyor:** tüm endpoint'lerdeki response'lar isimlendirilmiş `Response` record'ları yerine anonim `new { ... }` nesneleri olarak dönüyor (örn. `AuthEndpoint`, `PostsEndpoint`, `CommentsEndpoint`). Naming Convention bölümündeki `Response` kuralına göre bilinen bir borçtur.
+
+## Naming Convention
+
+### Backend (C#)
+
+- Namespace: `DevBlog.Api`, `DevBlog.Api.Data`, `DevBlog.Api.Endpoints`, `DevBlog.Api.Models`.
+- Sınıflar PascalCase (`Post`, `User`, `Comment`, `AppDbContext`, `DataSeeder`).
+- Endpoint sınıfları `<Özellik>Endpoint` statik sınıf olarak, `Endpoints/` altında bir dosya, tek bir `Map(WebApplication app)` metodu ile tanımlanır.
+- DTO'lar `record` olarak, kullanıldıkları endpoint dosyasının altında, `<Fiil><Özellik>Request` şeklinde adlandırılır (örn. `CreatePostRequest`, `CreateCommentRequest`, `LoginRequest`) — ayrı bir dosyaya çıkarılmaz.
+- Response amaçlı DTO `record`'ları **`Response` kelimesi ile bitmelidir** (örn. `CreatePostResponse`, `LoginResponse`).
+- Migration dosyaları zaman damgası öneki + PascalCase açıklayıcı isim ile adlandırılır (örn. `20260703143649_InitialCreate`).
+- Property'ler PascalCase; `Nullable` etkin, varsayılan değerler `= ""` veya `= null!` ile veriliyor.
+
+### Frontend (Angular/TypeScript)
+
+- Dosya adları kebab-case, Angular konvansiyonu: `<isim>.component.ts` / `.html`, `<isim>.service.ts`.
+- Sınıf adları PascalCase + suffix (`PostListComponent`, `AuthService`, `PostService`).
+- Interface'ler PascalCase, `I` öneki kullanılmaz (`PostSummary`, `PagedResult<T>`, `PostDetail`, `Comment`).
+- Klasör yapısı: route'lu sayfa component'leri `pages/<özellik>/` altında, injectable servisler `services/` altında.
+- Fonksiyonel interceptor'lar `<isim>Interceptor` şeklinde adlandırılır ve ilişkili olduğu servisle aynı dosyada export edilir (`authInterceptor` → `auth.service.ts`).
+- Route'lar `loadComponent` ile lazy yüklenir.
+
+## Test Stratejisi
+
+Şu an bu repo'da otomatik test yok:
+
+- **Backend**: `DevBlog.slnx` içinde tek proje var (`DevBlog.Api`), test projesi tanımlı değil. `dotnet test` çalıştırılabilecek bir hedef yok.
+- **Frontend**: `angular.json` içinde `test` architect'i yapılandırılmamış, hiçbir `*.spec.ts` dosyası yok. `ng test` şu an çalışmaz.
+
+Bu nedenle:
+- Var olan test komutlarını varsaymayın — çalıştırmadan önce ilgili proje/konfigürasyonun var olduğunu doğrulayın.
+- Test eklenmesi istenirse, önce test projesi/konfigürasyonu kurulmalıdır (backend için xUnit + WebApplicationFactory, frontend için Angular'ın varsayılan Karma/Jasmine kurulumu makul başlangıç noktalarıdır), mevcut bir test altyapısına ekleme yapılıyormuş gibi davranılmamalıdır.
+
+### Hedef Test Stratejisi
+
+- Backend testleri **xUnit** ile yazılır.
+- Coverage hedefi: **en az %70**.
+- Tüm endpoint'ler **integration test** ile kapsanmalıdır (örn. `WebApplicationFactory` üzerinden `PostsEndpoint`, `CommentsEndpoint`, `AuthEndpoint`'teki her route için).
+
+### Bilinen Borç
+
+Şu an hiç test olmadığından (yukarıdaki "Şu an bu repo'da otomatik test yok" durumu), yukarıdaki hedefin tamamı karşılanmıyor — %70 coverage hedefi ve endpoint'lerin integration test ile kapsanması bilinen bir borçtur.

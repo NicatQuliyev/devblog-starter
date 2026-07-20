@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { PostService, PostSummary } from '../../services/post.service';
 
@@ -11,13 +11,47 @@ import { PostService, PostSummary } from '../../services/post.service';
 })
 export class PostListComponent implements OnInit {
   private postService = inject(PostService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
     private cdr = inject(ChangeDetectorRef);
   posts: PostSummary[] = [];
+  page = 1;
+  pageSize = 10;
+  totalPages = 0;
 
   ngOnInit() {
-    this.postService.getPosts().subscribe((posts) => {
-      this.posts = posts;
+    this.route.queryParamMap.subscribe((params) => {
+      const parsedPage = parseInt(params.get('page') ?? '1', 10);
+      this.page = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
+      this.loadPosts();
+    });
+  }
+
+  loadPosts() {
+    this.postService.getPosts(this.page, this.pageSize).subscribe((result) => {
+      this.posts = result.items;
+      this.totalPages = result.totalPages;
       this.cdr.detectChanges(); //bu satır, değişiklikleri algılamak ve bileşeni güncellemek için ChangeDetectorRef kullanır
+    });
+  }
+
+  previousPage() {
+    if (this.page > 1) {
+      this.goToPage(this.page - 1);
+    }
+  }
+
+  nextPage() {
+    if (this.page < this.totalPages) {
+      this.goToPage(this.page + 1);
+    }
+  }
+
+  private goToPage(page: number) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page },
+      queryParamsHandling: 'merge'
     });
   }
 }

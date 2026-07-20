@@ -9,3 +9,9 @@
     </li>
   }
 </ul>
+
+<div class="pagination">
+  <button (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
+  <span>Sayfa {{ page }} / {{ totalPages }}</span>
+  <button (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
+</div>

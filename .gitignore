@@ -11,6 +11,8 @@ src/DevBlog.Api/devblog.db-wal
 # Angular
 devblog-ui/node_modules/
 devblog-ui/dist/
+devblog-ui/.angular
+devblog-ui/vite
 
 # Misc
 .DS_Store
