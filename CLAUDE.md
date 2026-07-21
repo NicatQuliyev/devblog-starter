@@ -97,6 +97,56 @@ Aşağıdakiler mevcut kodda hedef mimariye veya production standartlarına hen�
 - Fonksiyonel interceptor'lar `<isim>Interceptor` şeklinde adlandırılır ve ilişkili olduğu servisle aynı dosyada export edilir (`authInterceptor` → `auth.service.ts`).
 - Route'lar `loadComponent` ile lazy yüklenir.
 
+## Güvenlik Gereksinimleri
+
+Backend için hedeflenen güvenlik pratikleri ve mevcut durumları aşağıda listelenmiştir. Projede henüz karşılanmayanlar **Bilinen Borç** olarak işaretlenmiştir; kullanıcıyla konuşulmadan kapsam dışı güvenlik refactor'ü yapılmamalıdır.
+
+### Input Validation Filters
+
+Hedef: Tüm request DTO'ları (`CreatePostRequest`, `CreateCommentRequest`, `LoginRequest` vb.) endpoint handler'ına ulaşmadan önce doğrulanmalı (zorunlu alanlar, uzunluk/format kısıtları) — örn. DataAnnotations + bir validation filter/middleware ya da FluentValidation.
+
+**Bilinen Borç:** Şu an hiçbir input validation mekanizması yok; DTO'lar doğrudan handler içinde, doğrulama yapılmadan kullanılıyor (örn. `PostsEndpoint.cs` içindeki `CreatePostRequest`).
+
+### Authentication & Authorization
+
+Hedef: Tüm state değiştiren (yazma/silme) endpoint'ler `.RequireAuthorization()` ile korunmalı, gerekli yerlerde rol bazlı yetkilendirme (`Role` claim'i) uygulanmalı.
+
+Mevcut Durum: JWT bearer auth kurulu (bkz. Mimari Kararlar), ancak sadece `POST /posts` korunuyor; `POST /comments` gibi diğer yazma endpoint'leri korumasız.
+
+**Bilinen Borç:** Yazma endpoint'lerinin tamamı authorization ile korunmuyor; rol bazlı yetkilendirme hiç kullanılmıyor. (Şifrelerin gerçek hashing yerine base64 ile "encode" edilmesi zaten Mimari Kararlar → Bilinen Borçlar altında ayrıca kayıtlı.)
+
+### Rate Limiting
+
+Hedef: Özellikle `/auth/login` ve diğer yazma endpoint'leri için rate limiting (örn. ASP.NET Core'un yerleşik `Microsoft.AspNetCore.RateLimiting` middleware'i) uygulanmalı.
+
+**Bilinen Borç:** Projede hiçbir rate limiting mekanizması yok.
+
+### CORS (Cross-Origin Resource Sharing)
+
+Hedef: Sadece bilinen frontend origin'lerine, gerekli method ve header'lara izin veren kısıtlı bir CORS politikası.
+
+**Bilinen Borç:** `Program.cs` içinde `AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()` ile herhangi bir origin'e tam izin veriliyor (zaten Mimari Kararlar → Bilinen Borçlar altında kayıtlı, güvenlik gereksinimi bağlamında burada da listelenmiştir).
+
+### Secure Error Handling
+
+Hedef: Global bir exception handling middleware (`UseExceptionHandler` / `IExceptionHandler`) ile hatalar yakalanmalı, client'a stack trace veya iç implementasyon detayları sızdırılmadan genel bir hata mesajı dönülmeli.
+
+**Bilinen Borç:** Projede global bir exception handler yok; beklenmeyen hatalarda ASP.NET Core'un varsayılan davranışına (development ortamında detaylı hata sayfası dahil) güveniliyor.
+
+### Strong Parameter Binding
+
+Hedef: Endpoint'ler yalnızca beklenen alanları içeren, minimal DTO'lara bind etmeli; DTO alanları için tip/uzunluk sınırları tanımlanmalı ve mass-assignment'a karşı açık/dar alan listesi korunmalı.
+
+Mevcut Durum: Endpoint'ler EF entity'lerine (`Post`, `Comment`) değil, ayrı `record` request DTO'larına bind ediyor (örn. `CreatePostRequest`) — bu kısım hedefe kısmen uyuyor.
+
+**Bilinen Borç:** DTO alanlarında uzunluk/format sınırı tanımlı değil (bkz. Input Validation Filters).
+
+### Security Headers
+
+Hedef: Standart güvenlik response header'ları (`X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Strict-Transport-Security` vb.) eklenmeli.
+
+**Bilinen Borç:** Projede security header middleware'i yok, response'lara hiçbir güvenlik header'ı eklenmiyor.
+
 ## Test Stratejisi
 
 Şu an bu repo'da otomatik test yok:
