@@ -99,41 +99,43 @@ Aşağıdakiler mevcut kodda hedef mimariye veya production standartlarına hen�
 
 ## Güvenlik Gereksinimleri
 
-Backend için hedeflenen güvenlik pratikleri ve mevcut durumları aşağıda listelenmiştir. Projede henüz karşılanmayanlar **Bilinen Borç** olarak işaretlenmiştir; kullanıcıyla konuşulmadan kapsam dışı güvenlik refactor'ü yapılmamalıdır.
+Hedeflenen güvenlik pratikleri ve mevcut durumları backend ve frontend için ayrı bölümler halinde aşağıda listelenmiştir. Projede henüz karşılanmayanlar **Bilinen Borç** olarak işaretlenmiştir; kullanıcıyla konuşulmadan kapsam dışı güvenlik refactor'ü yapılmamalıdır.
 
-### Input Validation Filters
+### Backend
+
+#### Input Validation Filters
 
 Hedef: Tüm request DTO'ları (`CreatePostRequest`, `CreateCommentRequest`, `LoginRequest` vb.) endpoint handler'ına ulaşmadan önce doğrulanmalı (zorunlu alanlar, uzunluk/format kısıtları) — örn. DataAnnotations + bir validation filter/middleware ya da FluentValidation.
 
-**Bilinen Borç:** Şu an hiçbir input validation mekanizması yok; DTO'lar doğrudan handler içinde, doğrulama yapılmadan kullanılıyor (örn. `PostsEndpoint.cs` içindeki `CreatePostRequest`).
+**Bilinen Borç:** Şu an hiçbir input validation mekanizması yok; DTO'lar doğrudan handler içinde, doğrulama yapılmadan kullanılıyor (örn. `PostsEndpoint.cs` içindeki `CreatePostRequest`). `CreateCommentRequest`'teki `AuthorName`/`Body` için uzunluk sınırları özellikle önemlidir, çünkü bu, kimlik doğrulaması olmayan tek yazma endpoint'idir (bkz. Authentication & Authorization).
 
-### Authentication & Authorization
+#### Authentication & Authorization
 
-Hedef: Tüm state değiştiren (yazma/silme) endpoint'ler `.RequireAuthorization()` ile korunmalı, gerekli yerlerde rol bazlı yetkilendirme (`Role` claim'i) uygulanmalı.
+Hedef: İçerik-oluşturma endpoint'leri (`POST /posts` gibi, tek admin'e ait) `.RequireAuthorization()` ile korunmalı, gerekli yerlerde rol bazlı yetkilendirme (`Role` claim'i) uygulanmalı. `POST /posts/{slug}/comments` ise **kasıtlı olarak anonim/misafir** bir endpoint'tir — uygulamada hiçbir kayıt (registration) endpoint'i yoktur, tek kullanıcı seed edilen admin'dir; buraya JWT auth eklenmemelidir, çünkü bu pratikte "sadece admin yorum yapabilir" anlamına gelir ve yorumların misafir kullanıcılara açık olması gereken ürün amacına aykırıdır. Bunun yerine input validation (bkz. Input Validation Filters) ve rate limiting (bkz. Rate Limiting) ile korunmalıdır. Yorum moderasyonu (admin onayı, silme/gizleme) şu an kapsam dışıdır — ayrı bir özellik kararı gerektirir, bu güvenlik borcunun bir parçası değildir.
 
-Mevcut Durum: JWT bearer auth kurulu (bkz. Mimari Kararlar), ancak sadece `POST /posts` korunuyor; `POST /comments` gibi diğer yazma endpoint'leri korumasız.
+Mevcut Durum: JWT bearer auth kurulu (bkz. Mimari Kararlar), `POST /posts` korunuyor. `POST /posts/{slug}/comments` korumasız — bu bir eksiklik değil, kasıtlı bir tasarım kararıdır (`CreateCommentRequest`'teki `AuthorName` serbest metin, `Comment` modelinde `User`'a FK yok).
 
-**Bilinen Borç:** Yazma endpoint'lerinin tamamı authorization ile korunmuyor; rol bazlı yetkilendirme hiç kullanılmıyor. (Şifrelerin gerçek hashing yerine base64 ile "encode" edilmesi zaten Mimari Kararlar → Bilinen Borçlar altında ayrıca kayıtlı.)
+**Bilinen Borç:** Rol bazlı yetkilendirme (`Role` claim'i) hiç kullanılmıyor. (Şifrelerin gerçek hashing yerine base64 ile "encode" edilmesi zaten Mimari Kararlar → Bilinen Borçlar altında ayrıca kayıtlı.)
 
-### Rate Limiting
+#### Rate Limiting
 
-Hedef: Özellikle `/auth/login` ve diğer yazma endpoint'leri için rate limiting (örn. ASP.NET Core'un yerleşik `Microsoft.AspNetCore.RateLimiting` middleware'i) uygulanmalı.
+Hedef: Özellikle `/auth/login` ve `POST /posts/{slug}/comments` için rate limiting (örn. ASP.NET Core'un yerleşik `Microsoft.AspNetCore.RateLimiting` middleware'i) uygulanmalı. Yorum endpoint'i kimlik doğrulaması gerektirmeyen tek yazma endpoint'i olduğundan (bkz. Authentication & Authorization), IP başına rate limiting açısından en az `/auth/login` kadar öncelikli sayılmalı. İleride honeypot alanı veya minimum gönderim-süresi kontrolü gibi hafif bir anti-bot önlemi de düşünülebilir; CAPTCHA bu öğrenme projesi için kapsam dışı/aşırı mühendislik olarak değerlendirilmiştir.
 
 **Bilinen Borç:** Projede hiçbir rate limiting mekanizması yok.
 
-### CORS (Cross-Origin Resource Sharing)
+#### CORS (Cross-Origin Resource Sharing)
 
 Hedef: Sadece bilinen frontend origin'lerine, gerekli method ve header'lara izin veren kısıtlı bir CORS politikası.
 
 **Bilinen Borç:** `Program.cs` içinde `AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()` ile herhangi bir origin'e tam izin veriliyor (zaten Mimari Kararlar → Bilinen Borçlar altında kayıtlı, güvenlik gereksinimi bağlamında burada da listelenmiştir).
 
-### Secure Error Handling
+#### Secure Error Handling
 
 Hedef: Global bir exception handling middleware (`UseExceptionHandler` / `IExceptionHandler`) ile hatalar yakalanmalı, client'a stack trace veya iç implementasyon detayları sızdırılmadan genel bir hata mesajı dönülmeli.
 
 **Bilinen Borç:** Projede global bir exception handler yok; beklenmeyen hatalarda ASP.NET Core'un varsayılan davranışına (development ortamında detaylı hata sayfası dahil) güveniliyor.
 
-### Strong Parameter Binding
+#### Strong Parameter Binding
 
 Hedef: Endpoint'ler yalnızca beklenen alanları içeren, minimal DTO'lara bind etmeli; DTO alanları için tip/uzunluk sınırları tanımlanmalı ve mass-assignment'a karşı açık/dar alan listesi korunmalı.
 
@@ -141,11 +143,39 @@ Mevcut Durum: Endpoint'ler EF entity'lerine (`Post`, `Comment`) değil, ayrı `r
 
 **Bilinen Borç:** DTO alanlarında uzunluk/format sınırı tanımlı değil (bkz. Input Validation Filters).
 
-### Security Headers
+#### Security Headers
 
 Hedef: Standart güvenlik response header'ları (`X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Strict-Transport-Security` vb.) eklenmeli.
 
 **Bilinen Borç:** Projede security header middleware'i yok, response'lara hiçbir güvenlik header'ı eklenmiyor.
+
+### Frontend
+
+Aşağıdaki maddeler `devblog-ui` kod tabanında doğrulanmış, en kritik öncelikli eksiklerdir. Angular tarafı varsayılan template interpolation (`{{ }}`) kullandığı ve hiçbir yerde `[innerHTML]`/`bypassSecurityTrustHtml`/`DomSanitizer` çağrısı bulunmadığı için doğrudan XSS render riski yoktur — bu iyi durum korunmalı, yeni kod bu deseni bozmamalıdır. Misafir kullanıcıların girdiği yorum içeriği (`AuthorName`/`Body`, bkz. Backend → Authentication & Authorization) bu güvenli render deseninin en çok önem taşıdığı veridir — yorum render'ında `innerHTML`/`DomSanitizer` asla kullanılmamalıdır.
+
+#### Route Guard / İstemci Tarafı Yetkilendirme
+
+Hedef: Kimlik doğrulama gerektiren route'lar (örn. post/yorum oluşturma) `CanActivate` tabanlı bir auth guard ile korunmalı; token yokken/geçersizken kullanıcı login sayfasına yönlendirilmeli.
+
+**Bilinen Borç:** `devblog-ui/src/app/` içinde hiçbir `*.guard.ts` dosyası yok, `app.routes.ts` içindeki route'ların hiçbiri `canActivate` kullanmıyor. Şu an yalnızca backend'in `.RequireAuthorization()` kontrolüne güveniliyor; UI seviyesinde kimlik doğrulama olmadan korumalı sayfalara erişimi engelleyen bir mekanizma yok.
+
+#### Content Security Policy / Güvenlik Meta Etiketleri
+
+Hedef: `index.html` içine en azından bir `Content-Security-Policy` meta etiketi (script/style/img kaynaklarını kısıtlayan) eklenmeli; mümkünse `X-Content-Type-Options` gibi ek header'lar sunucu/hosting seviyesinde ayarlanmalı.
+
+**Bilinen Borç:** `devblog-ui/src/index.html` içinde `charset` ve `viewport` dışında hiçbir güvenlik meta etiketi yok — CSP tanımlı değil.
+
+#### Token Expiry Kontrolü ve Global 401 Handling
+
+Hedef: `AuthService`, JWT'nin `exp` claim'ini decode edip kontrol etmeli (süresi dolmuş token'la istek atılmamalı); ayrıca bir HTTP interceptor, backend'den dönen 401/403 yanıtlarını yakalayıp otomatik logout + login'e yönlendirme yapmalı.
+
+**Bilinen Borç:** `auth.service.ts` içindeki `isLoggedIn()` yalnızca token'ın varlığını kontrol ediyor, expiry kontrolü yok. `authInterceptor` yalnızca isteklere token ekliyor; response tarafında 401/403 yakalayan bir mantık yok. (Token'ın `localStorage`'da tutulması zaten Mimari Kararlar → Bilinen Borçlar altında kayıtlı; bu madde onun response-handling tarafını tamamlıyor.)
+
+#### Dependency / Bağımlılık Güvenlik Taraması
+
+Hedef: `package.json` içine `npm audit` çalıştıran bir script eklenmeli ve/veya Dependabot (`.github/dependabot.yml`) ile bağımlılık güvenlik açıkları düzenli taranmalı.
+
+**Bilinen Borç:** `devblog-ui/package.json` içinde audit için tanımlı bir script yok; `.github/workflows/` şu an yalnızca placeholder README içeriyor, Dependabot config yok.
 
 ## Test Stratejisi
 
