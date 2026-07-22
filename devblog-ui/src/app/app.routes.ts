@@ -13,6 +13,11 @@ export const routes: Routes = [
       import('./pages/post-detail/post-detail.component').then(m => m.PostDetailComponent)
   },
   {
+    path: 'comments',
+    loadComponent: () =>
+      import('./pages/comment-list/comment-list.component').then(m => m.CommentListComponent)
+  },
+  {
     path: 'login',
     loadComponent: () =>
       import('./pages/login/login.component').then(m => m.LoginComponent)

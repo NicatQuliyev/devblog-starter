@@ -1,0 +1,36 @@
+using DevBlog.Api.Data;
+using DevBlog.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace DevBlog.Api.Repositories;
+
+public class PostRepository(AppDbContext db) : IPostRepository
+{
+    public Task<bool> SlugExistsAsync(string slug) =>
+        db.Posts.AnyAsync(p => p.Slug == slug);
+
+    public async Task AddAsync(Post post)
+    {
+        db.Posts.Add(post);
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<(IReadOnlyList<Post> Items, int TotalCount)> GetAllAsync(int page, int pageSize, string? tag)
+    {
+        var query = db.Posts.Include(p => p.Author).OrderByDescending(p => p.PublishedAt).AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(tag))
+        {
+            query = query.Where(p => ("," + p.Tags + ",").Contains("," + tag + ","));
+        }
+
+        var totalCount = await query.CountAsync();
+
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (items, totalCount);
+    }
+}

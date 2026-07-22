@@ -78,7 +78,8 @@ namespace DevBlog.Api.Migrations
 
                     b.HasIndex("PublishedAt");
 
-                    b.HasIndex("Slug");
+                    b.HasIndex("Slug")
+                        .IsUnique();
 
                     b.ToTable("Posts");
                 });

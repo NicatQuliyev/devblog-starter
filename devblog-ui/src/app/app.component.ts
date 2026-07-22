@@ -8,6 +8,7 @@ import { RouterOutlet, RouterLink } from '@angular/router';
   template: `
     <nav>
       <a routerLink="/posts">Posts</a> |
+      <a routerLink="/comments">Comments</a> |
       <a routerLink="/login">Login</a>
     </nav>
     <main>

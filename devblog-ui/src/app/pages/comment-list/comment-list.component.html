@@ -1,0 +1,19 @@
+<h1>Yorumlar</h1>
+<ul>
+  @for (comment of comments; track comment.id) {
+    <li>
+      <p>{{ comment.body }}</p>
+      <small>
+        <strong>{{ comment.authorName }}</strong> —
+        {{ comment.createdAt | date:'short' }} —
+        <a [routerLink]="['/posts', comment.postSlug]">{{ comment.postTitle }}</a>
+      </small>
+    </li>
+  }
+</ul>
+
+<div class="pagination">
+  <button (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
+  <span>Sayfa {{ page }} / {{ totalPages }}</span>
+  <button (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
+</div>
