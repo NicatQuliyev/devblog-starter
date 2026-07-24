@@ -1,4 +1,5 @@
 using DevBlog.Api.Models;
+using Microsoft.AspNetCore.Identity;
 
 namespace DevBlog.Api.Data;
 
@@ -8,15 +9,13 @@ public static class DataSeeder
     {
         if (db.Users.Any()) return;
 
-        // TODO: proper hashing needed
-        var adminPasswordHash = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("admin"));
-
         var admin = new User
         {
             Username = "admin",
-            PasswordHash = adminPasswordHash,
             Role = "Admin"
         };
+        var hasher = new PasswordHasher<User>();
+        admin.PasswordHash = hasher.HashPassword(admin, "admin");
         db.Users.Add(admin);
         db.SaveChanges();
 

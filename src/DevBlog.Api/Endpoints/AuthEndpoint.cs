@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using DevBlog.Api.Data;
+using DevBlog.Api.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -11,14 +13,12 @@ public static class AuthEndpoint
 {
     public static void Map(WebApplication app)
     {
-        app.MapPost("/auth/login", async (LoginRequest req, AppDbContext db) =>
+        app.MapPost("/auth/login", async (LoginRequest req, AppDbContext db, IPasswordHasher<User> passwordHasher) =>
         {
-            // TODO: proper hashing needed
-            var hash = Convert.ToBase64String(Encoding.UTF8.GetBytes(req.Password));
-            var user = await db.Users.FirstOrDefaultAsync(u =>
-                u.Username == req.Username && u.PasswordHash == hash);
+            var user = await db.Users.FirstOrDefaultAsync(u => u.Username == req.Username);
 
-            if (user is null)
+            if (user is null ||
+                passwordHasher.VerifyHashedPassword(user, user.PasswordHash, req.Password) == PasswordVerificationResult.Failed)
                 return Results.Unauthorized();
 
             var jwtSecret = "devblog-super-secret-key-2024-dev"; // TODO: move to config

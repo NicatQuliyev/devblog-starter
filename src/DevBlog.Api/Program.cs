@@ -1,8 +1,10 @@
 using System.Text;
 using DevBlog.Api.Data;
 using DevBlog.Api.Endpoints;
+using DevBlog.Api.Models;
 using DevBlog.Api.Repositories;
 using DevBlog.Api.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -18,6 +20,7 @@ builder.Services.AddScoped<ICommentRepository, CommentRepository>();
 builder.Services.AddScoped<ICommentService, CommentService>();
 builder.Services.AddScoped<IPostRepository, PostRepository>();
 builder.Services.AddScoped<IPostService, PostService>();
+builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 
 // 2. CORS — TODO: restrict in production
 builder.Services.AddCors(options =>

@@ -69,7 +69,7 @@ Yeni endpoint/özellik eklenirken bu katmanlama izlenmelidir.
 Aşağıdakiler mevcut kodda hedef mimariye veya production standartlarına henüz uymuyor; sessizce "düzeltilmemeli", kullanıcıyla konuşulmadan kapsam dışı refactor yapılmamalı:
 
 - **Hedef mimariye uyulmuyor:** `PostsEndpoint`, `CommentsEndpoint` ve `AuthEndpoint` içindeki tüm handler'lar `AppDbContext`'i doğrudan enjekte ediyor ve sorguları doğrudan endpoint içinde çalıştırıyor — Service/Repository katmanı yok. Bu, yukarıdaki hedef mimariye göre bilinen bir borçtur.
-- Şifreler base64 ile encode edilip düz metin gibi karşılaştırılıyor (`DataSeeder.cs`, `AuthEndpoint.cs`), gerçek hashing yok.
+- ~~Şifreler base64 ile encode edilip düz metin gibi karşılaştırılıyor (`DataSeeder.cs`, `AuthEndpoint.cs`), gerçek hashing yok.~~ **Çözüldü:** `Microsoft.AspNetCore.Identity.PasswordHasher<User>` (PBKDF2-HMACSHA256) ile gerçek salted hashing uygulandı (bkz. `docs/plan-password-hashing.md`).
 - JWT imzalama secret'ı `Program.cs` ve `AuthEndpoint.cs` içinde ayrı ayrı hardcoded string olarak duruyor (ikisi senkron tutulmalı; config'e taşınmalı).
 - CORS herhangi bir origin/method/header'a izin veriyor.
 - `POST /posts` içinde slug benzersizliği doğrulanmıyor.
@@ -115,7 +115,7 @@ Hedef: İçerik-oluşturma endpoint'leri (`POST /posts` gibi, tek admin'e ait) `
 
 Mevcut Durum: JWT bearer auth kurulu (bkz. Mimari Kararlar), `POST /posts` korunuyor. `POST /posts/{slug}/comments` korumasız — bu bir eksiklik değil, kasıtlı bir tasarım kararıdır (`CreateCommentRequest`'teki `AuthorName` serbest metin, `Comment` modelinde `User`'a FK yok).
 
-**Bilinen Borç:** Rol bazlı yetkilendirme (`Role` claim'i) hiç kullanılmıyor. (Şifrelerin gerçek hashing yerine base64 ile "encode" edilmesi zaten Mimari Kararlar → Bilinen Borçlar altında ayrıca kayıtlı.)
+**Bilinen Borç:** Rol bazlı yetkilendirme (`Role` claim'i) hiç kullanılmıyor. (Şifre hashing sorunu artık çözüldü — bkz. Mimari Kararlar → Bilinen Borçlar.)
 
 #### Rate Limiting
 
