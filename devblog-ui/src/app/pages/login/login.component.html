@@ -1,13 +1,17 @@
-<h1>Login</h1>
-@if (error) {
-  <p style="color:red">{{ error }}</p>
-}
-<form (ngSubmit)="login()">
-  <div>
-    <label>Username: <input [(ngModel)]="username" name="username" required></label>
-  </div>
-  <div>
-    <label>Password: <input type="password" [(ngModel)]="password" name="password" required></label>
-  </div>
-  <button type="submit">Login</button>
-</form>
+<div class="col-md-6 col-lg-4 mx-auto">
+  <h1 class="mb-4">Login</h1>
+  @if (error) {
+    <div class="alert alert-danger">{{ error }}</div>
+  }
+  <form (ngSubmit)="login()">
+    <div class="mb-3">
+      <label class="form-label">Username</label>
+      <input class="form-control" [(ngModel)]="username" name="username" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Password</label>
+      <input class="form-control" type="password" [(ngModel)]="password" name="password" required>
+    </div>
+    <button class="btn btn-primary" type="submit">Login</button>
+  </form>
+</div>

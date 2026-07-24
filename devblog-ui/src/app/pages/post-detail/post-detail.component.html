@@ -1,10 +1,10 @@
 @if (post) {
-  <article>
+  <article class="mb-5">
     <h1>{{ post.title }}</h1>
-    <p><strong>{{ post.author }}</strong> | {{ post.publishedAt | date:'mediumDate' }} | {{ post.tags }}</p>
-    <div>{{ post.content }}</div>
+    <p class="text-muted">{{ post.author }} | {{ post.publishedAt | date:'mediumDate' }} | {{ post.tags }}</p>
+    <div class="mb-3">{{ post.content }}</div>
 
-    <button (click)="likePost()" [disabled]="isLiking || post.hasLiked">
+    <button class="btn btn-outline-primary" (click)="likePost()" [disabled]="isLiking || post.hasLiked">
       @if (post.hasLiked) {
         👍 Beğenildi ({{ post.likeCount }})
       } @else {
@@ -15,21 +15,27 @@
 
   <section>
     <h2>Comments</h2>
-    @for (c of post.comments; track c.id) {
-      <div>
-        <strong>{{ c.authorName }}</strong> <small>{{ c.createdAt | date:'short' }}</small>
-        <p>{{ c.body }}</p>
-      </div>
-    }
+    <div class="list-group mb-4">
+      @for (c of post.comments; track c.id) {
+        <div class="list-group-item">
+          <strong>{{ c.authorName }}</strong> <small class="text-muted">{{ c.createdAt | date:'short' }}</small>
+          <p class="mb-0">{{ c.body }}</p>
+        </div>
+      }
+    </div>
 
     <h3>Add a comment</h3>
     @if (submitted) {
-      <p>Comment submitted!</p>
+      <div class="alert alert-success">Comment submitted!</div>
     }
     <form (ngSubmit)="submitComment()">
-      <input [(ngModel)]="commentAuthor" name="author" placeholder="Your name" required>
-      <textarea [(ngModel)]="commentBody" name="body" placeholder="Your comment" required></textarea>
-      <button type="submit">Submit</button>
+      <div class="mb-3">
+        <input class="form-control" [(ngModel)]="commentAuthor" name="author" placeholder="Your name" required>
+      </div>
+      <div class="mb-3">
+        <textarea class="form-control" [(ngModel)]="commentBody" name="body" placeholder="Your comment" required></textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">Submit</button>
     </form>
   </section>
 } @else {

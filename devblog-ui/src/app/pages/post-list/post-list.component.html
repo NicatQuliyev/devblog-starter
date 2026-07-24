@@ -1,21 +1,23 @@
-<h1>Posts</h1>
-<ul>
+<h1 class="mb-4">Posts</h1>
+<div class="list-group mb-4">
   @for (post of posts; track post.id) {
-    <li>
-      <a [routerLink]="['/posts', post.slug]">{{ post.title }}</a>
-      <small> — {{ post.author }} | {{ post.publishedAt | date:'mediumDate' }}</small>
-      <br>
-      <em>{{ post.tags }}</em>
-      <br>
-      <button (click)="likePost(post)" [disabled]="likingSlugs.has(post.slug)">
+    <div class="list-group-item">
+      <div class="d-flex w-100 justify-content-between align-items-start">
+        <h5 class="mb-1">
+          <a [routerLink]="['/posts', post.slug]">{{ post.title }}</a>
+        </h5>
+      </div>
+      <small class="text-muted"> — {{ post.author }} | {{ post.publishedAt | date:'mediumDate' }}</small>
+      <p class="mb-2"><em>{{ post.tags }}</em></p>
+      <button class="btn btn-outline-primary btn-sm" (click)="likePost(post)" [disabled]="likingSlugs.has(post.slug)">
         👍 Beğen ({{ post.likeCount }})
       </button>
-    </li>
+    </div>
   }
-</ul>
+</div>
 
-<div class="pagination">
-  <button (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
+<div class="d-flex justify-content-between align-items-center">
+  <button class="btn btn-secondary" (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
   <span>Sayfa {{ page }} / {{ totalPages }}</span>
-  <button (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
+  <button class="btn btn-secondary" (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
 </div>

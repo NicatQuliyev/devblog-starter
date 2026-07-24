@@ -1,19 +1,19 @@
-<h1>Yorumlar</h1>
-<ul>
+<h1 class="mb-4">Yorumlar</h1>
+<div class="list-group mb-4">
   @for (comment of comments; track comment.id) {
-    <li>
-      <p>{{ comment.body }}</p>
-      <small>
+    <div class="list-group-item">
+      <p class="mb-1">{{ comment.body }}</p>
+      <small class="text-muted">
         <strong>{{ comment.authorName }}</strong> —
         {{ comment.createdAt | date:'short' }} —
         <a [routerLink]="['/posts', comment.postSlug]">{{ comment.postTitle }}</a>
       </small>
-    </li>
+    </div>
   }
-</ul>
+</div>
 
-<div class="pagination">
-  <button (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
+<div class="d-flex justify-content-between align-items-center">
+  <button class="btn btn-secondary" (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
   <span>Sayfa {{ page }} / {{ totalPages }}</span>
-  <button (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
+  <button class="btn btn-secondary" (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
 </div>
