@@ -3,6 +3,14 @@
     <h1>{{ post.title }}</h1>
     <p><strong>{{ post.author }}</strong> | {{ post.publishedAt | date:'mediumDate' }} | {{ post.tags }}</p>
     <div>{{ post.content }}</div>
+
+    <button (click)="likePost()" [disabled]="isLiking || post.hasLiked">
+      @if (post.hasLiked) {
+        👍 Beğenildi ({{ post.likeCount }})
+      } @else {
+        👍 Beğen ({{ post.likeCount }})
+      }
+    </button>
   </article>
 
   <section>

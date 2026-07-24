@@ -18,6 +18,7 @@ export class PostListComponent implements OnInit {
   page = 1;
   pageSize = 10;
   totalPages = 0;
+  likingSlugs = new Set<string>();
 
   ngOnInit() {
     this.route.queryParamMap.subscribe((params) => {
@@ -52,6 +53,24 @@ export class PostListComponent implements OnInit {
       relativeTo: this.route,
       queryParams: { page },
       queryParamsHandling: 'merge'
+    });
+  }
+
+  likePost(post: PostSummary) {
+    if (this.likingSlugs.has(post.slug)) {
+      return;
+    }
+    this.likingSlugs.add(post.slug);
+    this.postService.likePost(post.slug).subscribe({
+      next: (result) => {
+        post.likeCount = result.likeCount;
+        this.likingSlugs.delete(post.slug);
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.likingSlugs.delete(post.slug);
+        this.cdr.detectChanges();
+      }
     });
   }
 }

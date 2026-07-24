@@ -9,6 +9,7 @@ export interface PostSummary {
   tags: string;
   publishedAt: string;
   author: string;
+  likeCount: number;
 }
 
 export interface PagedResult<T> {
@@ -22,6 +23,12 @@ export interface PagedResult<T> {
 export interface PostDetail extends PostSummary {
   content: string;
   comments: Comment[];
+  hasLiked: boolean;
+}
+
+export interface PostLikeResponse {
+  likeCount: number;
+  alreadyLiked: boolean;
 }
 
 export interface Comment {
@@ -50,5 +57,9 @@ export class PostService {
 
   addComment(slug: string, data: { authorName: string; body: string }) {
     return this.http.post(`${environment.apiUrl}/posts/${slug}/comments`, data);
+  }
+
+  likePost(slug: string) {
+    return this.http.post<PostLikeResponse>(`${environment.apiUrl}/posts/${slug}/like`, {});
   }
 }

@@ -6,6 +6,10 @@
       <small> — {{ post.author }} | {{ post.publishedAt | date:'mediumDate' }}</small>
       <br>
       <em>{{ post.tags }}</em>
+      <br>
+      <button (click)="likePost(post)" [disabled]="likingSlugs.has(post.slug)">
+        👍 Beğen ({{ post.likeCount }})
+      </button>
     </li>
   }
 </ul>

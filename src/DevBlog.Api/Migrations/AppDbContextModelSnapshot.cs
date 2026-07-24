@@ -87,6 +87,30 @@ namespace DevBlog.Api.Migrations
                     b.ToTable("Posts");
                 });
 
+            modelBuilder.Entity("DevBlog.Api.Models.PostLike", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IpHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PostId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PostId", "IpHash")
+                        .IsUnique();
+
+                    b.ToTable("PostLikes");
+                });
+
             modelBuilder.Entity("DevBlog.Api.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -132,9 +156,22 @@ namespace DevBlog.Api.Migrations
                     b.Navigation("Author");
                 });
 
+            modelBuilder.Entity("DevBlog.Api.Models.PostLike", b =>
+                {
+                    b.HasOne("DevBlog.Api.Models.Post", "Post")
+                        .WithMany("Likes")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
+                });
+
             modelBuilder.Entity("DevBlog.Api.Models.Post", b =>
                 {
                     b.Navigation("Comments");
+
+                    b.Navigation("Likes");
                 });
 #pragma warning restore 612, 618
         }

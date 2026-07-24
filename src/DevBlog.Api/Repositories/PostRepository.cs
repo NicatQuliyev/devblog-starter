@@ -9,6 +9,9 @@ public class PostRepository(AppDbContext db) : IPostRepository
     public Task<bool> SlugExistsAsync(string slug) =>
         db.Posts.AnyAsync(p => p.Slug == slug);
 
+    public Task<Post?> GetBySlugAsync(string slug) =>
+        db.Posts.FirstOrDefaultAsync(p => p.Slug == slug);
+
     public async Task AddAsync(Post post)
     {
         db.Posts.Add(post);

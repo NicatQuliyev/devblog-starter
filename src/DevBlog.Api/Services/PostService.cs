@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DevBlog.Api.Services;
 
-public class PostService(IPostRepository postRepository) : IPostService
+public class PostService(IPostRepository postRepository, IPostLikeRepository postLikeRepository) : IPostService
 {
     public async Task<(bool Success, CreatePostResponse? Post)> CreatePostAsync(CreatePostRequest request, int authorId)
     {
@@ -43,8 +43,11 @@ public class PostService(IPostRepository postRepository) : IPostService
 
         var (items, totalCount) = await postRepository.GetAllAsync(page, pageSize, tag);
 
+        var likeCounts = await postLikeRepository.GetLikeCountsAsync(items.Select(p => p.Id));
+
         var responseItems = items.Select(p => new PostSummaryResponse(
-            p.Id, p.Title, p.Slug, p.Tags, p.PublishedAt, p.Author.Username));
+            p.Id, p.Title, p.Slug, p.Tags, p.PublishedAt, p.Author.Username,
+            likeCounts.GetValueOrDefault(p.Id)));
 
         return new GetPostsResponse(
             responseItems,

@@ -19,6 +19,7 @@ export class PostDetailComponent implements OnInit {
   commentAuthor = '';
   commentBody = '';
   submitted = false;
+  isLiking = false;
 
   ngOnInit() {
     const slug = this.route.snapshot.paramMap.get('slug')!;
@@ -40,5 +41,28 @@ export class PostDetailComponent implements OnInit {
         const slug = this.route.snapshot.paramMap.get('slug')!;
         this.postService.getPost(slug).subscribe(p => (this.post = p));
       });
+  }
+
+  likePost() {
+    if (!this.post || this.isLiking || this.post.hasLiked) {
+      return;
+    }
+    this.isLiking = true;
+    this.postService.likePost(this.post.slug).subscribe({
+      next: (result) => {
+        if (this.post) {
+          this.post.likeCount = result.likeCount;
+          // Başarılı bir like çağrısından sonra (backend idempotent olduğu için
+          // alreadyLiked true da olsa) kullanıcı artık bu post'u beğenmiş sayılır.
+          this.post.hasLiked = true;
+        }
+        this.isLiking = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isLiking = false;
+        this.cdr.detectChanges();
+      }
+    });
   }
 }
