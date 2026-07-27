@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 DevBlog Starter, .NET Minimal API backend ve Angular frontend içeren, JWT kimlik doğrulamalı örnek bir blog uygulamasıdır. Bir öğrenme/starter projesidir, production'a hazır değildir — kodda `// TODO` ile işaretlenmiş kısımlar bilinçli sadeleştirmelerdir (bkz. Mimari Kararlar → Bilinen Borçlar).
 
-**Stack:** Backend `src/DevBlog.Api` — .NET 9 Minimal API, EF Core, SQLite, JWT bearer auth. Frontend `devblog-ui` — Angular 22, standalone component'ler, RxJS.
+**Stack:** Backend `src/DevBlog.Api` — .NET 9 Minimal API, EF Core, SQLite, JWT bearer auth. Frontend `devblog-ui` — Angular 22, standalone component'ler, RxJS, Bootstrap 5 (stil için).
 
 ### Çalıştırma Komutları
 
@@ -43,7 +43,11 @@ npm run watch      # ng build --watch --configuration development
 
 Backend'de endpoint'ler özellik bazında statik sınıflar olarak gruplanıyor, her biri bir `Map(WebApplication app)` metoduna sahip (`Endpoints/PostsEndpoint.cs`, `CommentsEndpoint.cs`, `AuthEndpoint.cs`), ve `Program.cs`'in sonunda bağlanıyor. Controller yok. Request/response DTO'ları, kullanıldıkları endpoint dosyasının altında `record` olarak tanımlanıyor (örn. `CreatePostRequest` → `PostsEndpoint.cs`, `LoginRequest` → `AuthEndpoint.cs`).
 
-Veri modeli (`Models/`): `User` 1—* `Post` 1—* `Comment`, ilişkiler `AppDbContext.OnModelCreating` içinde yapılandırılıyor (`Post.Slug` ve `Post.PublishedAt` üzerinde index, `Post.Author` ve `Comment.Post` için FK). SQLite dosyası (`devblog.db`) API projesinin çalışma dizininde tutuluyor.
+Endpoint'ler: `GET /posts`, `GET /posts/search` (arama), `GET /posts/{slug}`, `POST /posts` (korumalı), `POST /posts/{slug}/like`, `GET /comments`, `POST /posts/{slug}/comments`, `POST /auth/login`.
+
+Hedef Service/Repository katmanı kısmen uygulanmış durumda: `Services/` (`IPostService`, `ICommentService`, `ILikeService`) ve `Repositories/` (`IPostRepository`, `ICommentRepository`, `IPostLikeRepository`) mevcut ve `Program.cs`'te DI ile kayıtlı. `GET /posts`, `GET /posts/search`, `POST /posts`, `POST /posts/{slug}/like` ve `GET /comments` bu katmanları kullanıyor; `GET /posts/{slug}`, `POST /posts/{slug}/comments` ve tüm `AuthEndpoint` handler'ları hâlâ `AppDbContext`'i doğrudan enjekte ediyor (bkz. Bilinen Borçlar).
+
+Veri modeli (`Models/`): `User` 1—* `Post` 1—* `Comment`, ayrıca `Post` 1—* `PostLike` (IP hash'i bazlı, aynı kullanıcının beğenisi tekrar sayılmıyor). İlişkiler `AppDbContext.OnModelCreating` içinde yapılandırılıyor (`Post.Slug` ve `Post.PublishedAt` üzerinde index, `Post.Author` ve `Comment.Post` için FK). SQLite dosyası (`devblog.db`) API projesinin çalışma dizininde tutuluyor.
 
 Auth JWT bearer ile yapılıyor (`Microsoft.AspNetCore.Authentication.JwtBearer`), `POST /auth/login` token üretiyor, korumalı endpoint'lerde `.RequireAuthorization()` kullanılıyor (şu an sadece `POST /posts`). Claim'ler: `NameIdentifier` (user id), `Name`, `Role`.
 
@@ -68,11 +72,11 @@ Yeni endpoint/özellik eklenirken bu katmanlama izlenmelidir.
 
 Aşağıdakiler mevcut kodda hedef mimariye veya production standartlarına henüz uymuyor; sessizce "düzeltilmemeli", kullanıcıyla konuşulmadan kapsam dışı refactor yapılmamalı:
 
-- **Hedef mimariye uyulmuyor:** `PostsEndpoint`, `CommentsEndpoint` ve `AuthEndpoint` içindeki tüm handler'lar `AppDbContext`'i doğrudan enjekte ediyor ve sorguları doğrudan endpoint içinde çalıştırıyor — Service/Repository katmanı yok. Bu, yukarıdaki hedef mimariye göre bilinen bir borçtur.
+- **Hedef mimariye kısmen uyulmuyor:** `Services/` ve `Repositories/` katmanları var ve bazı endpoint'ler (`GET /posts`, `GET /posts/search`, `POST /posts`, `POST /posts/{slug}/like`, `GET /comments`) bunları kullanıyor. Ama `GET /posts/{slug}`, `POST /posts/{slug}/comments` ve tüm `AuthEndpoint` handler'ları hâlâ `AppDbContext`'i doğrudan enjekte ediyor ve sorguları doğrudan endpoint içinde çalıştırıyor. Bu, yukarıdaki hedef mimariye göre bilinen, kısmi bir borçtur.
 - ~~Şifreler base64 ile encode edilip düz metin gibi karşılaştırılıyor (`DataSeeder.cs`, `AuthEndpoint.cs`), gerçek hashing yok.~~ **Çözüldü:** `Microsoft.AspNetCore.Identity.PasswordHasher<User>` (PBKDF2-HMACSHA256) ile gerçek salted hashing uygulandı (bkz. `docs/plan-password-hashing.md`).
 - JWT imzalama secret'ı `Program.cs` ve `AuthEndpoint.cs` içinde ayrı ayrı hardcoded string olarak duruyor (ikisi senkron tutulmalı; config'e taşınmalı).
 - CORS herhangi bir origin/method/header'a izin veriyor.
-- `POST /posts` içinde slug benzersizliği doğrulanmıyor.
+- ~~`POST /posts` içinde slug benzersizliği doğrulanmıyor.~~ **Çözüldü:** `PostService.CreatePostAsync`, `IPostRepository.SlugExistsAsync` ile slug çakışmasını kontrol edip `409 Conflict` dönüyor.
 - Frontend JWT'yi httpOnly cookie yerine `localStorage`'da tutuyor.
 - **Naming convention'a uyulmuyor:** tüm endpoint'lerdeki response'lar isimlendirilmiş `Response` record'ları yerine anonim `new { ... }` nesneleri olarak dönüyor (örn. `AuthEndpoint`, `PostsEndpoint`, `CommentsEndpoint`). Naming Convention bölümündeki `Response` kuralına göre bilinen bir borçtur.
 
