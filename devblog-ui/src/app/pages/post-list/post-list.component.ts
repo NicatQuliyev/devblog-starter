@@ -2,12 +2,37 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { PostService, PostSummary } from '../../services/post.service';
+import { TuiButton, TuiIcon } from '@taiga-ui/core';
 
 @Component({
   selector: 'app-post-list',
   standalone: true,
-  imports: [RouterLink, CommonModule],
-  templateUrl: './post-list.component.html'
+  imports: [RouterLink, CommonModule, TuiButton, TuiIcon],
+  templateUrl: './post-list.component.html',
+  styles: `
+    .post-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .post-card {
+      border: 1px solid var(--tui-border-normal);
+      border-radius: var(--tui-radius-l);
+      padding: 1rem 1.25rem;
+    }
+    .post-meta {
+      color: var(--tui-text-secondary);
+    }
+    .post-tags {
+      color: var(--tui-text-secondary);
+    }
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  `
 })
 export class PostListComponent implements OnInit {
   private postService = inject(PostService);

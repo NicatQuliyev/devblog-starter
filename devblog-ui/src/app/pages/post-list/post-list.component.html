@@ -1,23 +1,22 @@
-<h1 class="mb-4">Posts</h1>
-<div class="list-group mb-4">
+<h1>Posts</h1>
+<div class="post-list">
   @for (post of posts; track post.id) {
-    <div class="list-group-item">
-      <div class="d-flex w-100 justify-content-between align-items-start">
-        <h5 class="mb-1">
-          <a [routerLink]="['/posts', post.slug]">{{ post.title }}</a>
-        </h5>
-      </div>
-      <small class="text-muted"> — {{ post.author }} | {{ post.publishedAt | date:'mediumDate' }}</small>
-      <p class="mb-2"><em>{{ post.tags }}</em></p>
-      <button class="btn btn-outline-primary btn-sm" (click)="likePost(post)" [disabled]="likingSlugs.has(post.slug)">
-        👍 Beğen ({{ post.likeCount }})
+    <div class="post-card">
+      <h5>
+        <a [routerLink]="['/posts', post.slug]">{{ post.title }}</a>
+      </h5>
+      <small class="post-meta">{{ post.author }} | {{ post.publishedAt | date:'mediumDate' }}</small>
+      <p class="post-tags"><em>{{ post.tags }}</em></p>
+      <button appearance="outline" size="s" tuiButton (click)="likePost(post)" [disabled]="likingSlugs.has(post.slug)">
+        <tui-icon icon="@tui.thumbs-up" />
+        Beğen ({{ post.likeCount }})
       </button>
     </div>
   }
 </div>
 
-<div class="d-flex justify-content-between align-items-center">
-  <button class="btn btn-secondary" (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
+<div class="pagination">
+  <button appearance="secondary" tuiButton (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
   <span>Sayfa {{ page }} / {{ totalPages }}</span>
-  <button class="btn btn-secondary" (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
+  <button appearance="secondary" tuiButton (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
 </div>
