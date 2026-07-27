@@ -1,4 +1,16 @@
 {
     "model": "sonnet",
-    "effortLevel": "medium"
+    "effortLevel": "medium",
+    "extraKnownMarketplaces": {
+        "devblog-local": {
+            "source": {
+                "source": "directory",
+                "path": "./devblog-toolkit"
+            },
+            "autoUpdate": false
+        }
+    },
+    "enabledPlugins": {
+        "devblog-toolkit@devblog-local": true
+    }
 }

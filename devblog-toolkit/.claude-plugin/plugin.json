@@ -1,0 +1,8 @@
+{
+  "name": "devblog-toolkit",
+  "description": "DevBlog Starter reposuna özel skill koleksiyonu: endpoint ekleme, EF migration güvenliği, güvenlik/SEO denetimleri, commit mesajı ve değişiklik özeti yardımcıları.",
+  "version": "0.1.0",
+  "author": {
+    "name": "DevBlog Starter"
+  }
+}

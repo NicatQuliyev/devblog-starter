@@ -1,0 +1,13 @@
+{
+  "name": "devblog-local",
+  "owner": {
+    "name": "DevBlog Starter"
+  },
+  "plugins": [
+    {
+      "name": "devblog-toolkit",
+      "source": ".",
+      "description": "DevBlog Starter reposuna özel skill koleksiyonu"
+    }
+  ]
+}
