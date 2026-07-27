@@ -56,4 +56,33 @@ public class PostService(IPostRepository postRepository, IPostLikeRepository pos
             totalCount,
             (int)Math.Ceiling(totalCount / (double)pageSize));
     }
+
+    public async Task<(bool Success, GetPostsResponse? Result)> SearchPostsAsync(string query, int page, int pageSize)
+    {
+        var trimmedQuery = query?.Trim() ?? "";
+        if (trimmedQuery.Length < 2)
+        {
+            return (false, null);
+        }
+
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var (items, totalCount) = await postRepository.SearchAsync(trimmedQuery, page, pageSize);
+
+        var likeCounts = await postLikeRepository.GetLikeCountsAsync(items.Select(p => p.Id));
+
+        var responseItems = items.Select(p => new PostSummaryResponse(
+            p.Id, p.Title, p.Slug, p.Tags, p.PublishedAt, p.Author.Username,
+            likeCounts.GetValueOrDefault(p.Id)));
+
+        var result = new GetPostsResponse(
+            responseItems,
+            page,
+            pageSize,
+            totalCount,
+            (int)Math.Ceiling(totalCount / (double)pageSize));
+
+        return (true, result);
+    }
 }

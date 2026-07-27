@@ -15,6 +15,14 @@ public static class PostsEndpoint
         app.MapGet("/posts", async (IPostService postService, int page = 1, int pageSize = 10, string? tag = null) =>
             Results.Ok(await postService.GetPostsAsync(page, pageSize, tag)));
 
+        app.MapGet("/posts/search", async (IPostService postService, string q, int page = 1, int pageSize = 10) =>
+        {
+            var (success, result) = await postService.SearchPostsAsync(q, page, pageSize);
+            return success
+                ? Results.Ok(result)
+                : Results.BadRequest(new { message = "Arama sorgusu en az 2 karakter olmalıdır." });
+        });
+
         app.MapGet("/posts/{slug}", async (string slug, AppDbContext db, IPostLikeRepository postLikeRepository, HttpContext httpContext) =>
         {
             var post = await db.Posts

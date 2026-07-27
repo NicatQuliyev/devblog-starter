@@ -36,4 +36,26 @@ public class PostRepository(AppDbContext db) : IPostRepository
 
         return (items, totalCount);
     }
+
+    public async Task<(IReadOnlyList<Post> Items, int TotalCount)> SearchAsync(string query, int page, int pageSize)
+    {
+        var pattern = $"%{query}%";
+        var q = db.Posts
+            .Include(p => p.Author)
+            .Where(p =>
+                EF.Functions.Like(p.Title, pattern) ||
+                EF.Functions.Like(p.Content, pattern) ||
+                EF.Functions.Like(p.Tags, pattern))
+            .OrderByDescending(p => p.PublishedAt)
+            .AsQueryable();
+
+        var totalCount = await q.CountAsync();
+
+        var items = await q
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return (items, totalCount);
+    }
 }
