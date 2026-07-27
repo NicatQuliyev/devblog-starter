@@ -2,12 +2,34 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { CommentService, CommentSummary } from '../../services/comment.service';
+import { TuiButton } from '@taiga-ui/core';
 
 @Component({
   selector: 'app-comment-list',
   standalone: true,
-  imports: [RouterLink, CommonModule],
-  templateUrl: './comment-list.component.html'
+  imports: [RouterLink, CommonModule, TuiButton],
+  templateUrl: './comment-list.component.html',
+  styles: `
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .comment-card {
+      border: 1px solid var(--tui-border-normal);
+      border-radius: var(--tui-radius-l);
+      padding: 0.75rem 1rem;
+    }
+    .comment-meta {
+      color: var(--tui-text-secondary);
+    }
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  `
 })
 export class CommentListComponent implements OnInit {
   private commentService = inject(CommentService);

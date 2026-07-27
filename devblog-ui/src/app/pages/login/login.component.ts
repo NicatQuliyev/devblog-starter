@@ -3,12 +3,27 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
+import { TuiTextfield, TuiLabel, TuiButton, TuiNotification } from '@taiga-ui/core';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, CommonModule],
-  templateUrl: './login.component.html'
+  imports: [FormsModule, CommonModule, TuiTextfield, TuiLabel, TuiButton, TuiNotification],
+  templateUrl: './login.component.html',
+  styles: `
+    .login-page {
+      max-width: 360px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  `
 })
 export class LoginComponent {
   private authService = inject(AuthService);
