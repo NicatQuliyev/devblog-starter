@@ -1,17 +1,17 @@
-<div class="col-md-6 col-lg-4 mx-auto">
-  <h1 class="mb-4">Login</h1>
+<div class="login-page">
+  <h1>Login</h1>
   @if (error) {
-    <div class="alert alert-danger">{{ error }}</div>
+    <div appearance="negative" tuiNotification>{{ error }}</div>
   }
   <form (ngSubmit)="login()">
-    <div class="mb-3">
-      <label class="form-label">Username</label>
-      <input class="form-control" [(ngModel)]="username" name="username" required>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Password</label>
-      <input class="form-control" type="password" [(ngModel)]="password" name="password" required>
-    </div>
-    <button class="btn btn-primary" type="submit">Login</button>
+    <tui-textfield>
+      <label tuiLabel>Username</label>
+      <input tuiTextfield [(ngModel)]="username" name="username" required>
+    </tui-textfield>
+    <tui-textfield>
+      <label tuiLabel>Password</label>
+      <input tuiTextfield type="password" [(ngModel)]="password" name="password" required>
+    </tui-textfield>
+    <button appearance="primary" tuiButton type="submit">Login</button>
   </form>
 </div>
