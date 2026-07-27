@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "devblog-post-search": {
+      "command": "node",
+      "args": ["mcp-server/index.js"]
+    }
+  }
+}

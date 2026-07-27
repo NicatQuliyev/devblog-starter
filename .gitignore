@@ -14,6 +14,11 @@ devblog-ui/dist/
 devblog-ui/.angular
 devblog-ui/vite
 
+# MCP
+mcp-server/node_modules/
+node_modules/
+node_modules/*
+
 # Misc
 .DS_Store
 Thumbs.db

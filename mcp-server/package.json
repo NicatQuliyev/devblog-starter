@@ -1,0 +1,11 @@
+{
+  "name": "devblog-post-search-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local MCP server for DevBlog Starter: searches posts in devblog.db by title and returns them as markdown.",
+  "main": "index.js",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0"
+  }
+}
