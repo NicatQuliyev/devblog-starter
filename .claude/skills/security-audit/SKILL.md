@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: DevBlog Starter'a özel, uçtan uca veya tek bir endpoint/dosya hedefli OWASP tabanlı güvenlik taraması — backend (.NET Minimal API) ve frontend (Angular) için. Kullanıcı "güvenlik taraması yap", "şu endpoint'i güvenlik açısından incele", "OWASP kontrolü yap" gibi bir istekte bulunduğunda tetiklenir. Sadece bekleyen bir diff'i değil, istenen kapsamdaki (tüm repo veya belirtilen endpoint) mevcut kodu tarar; bulguları önceliklendirilmiş bir raporla sunar, onay almadan kod değiştirmez.
+description: DevBlog Starter'a özel, uçtan uca veya tek bir endpoint/dosya hedefli OWASP tabanlı güvenlik taraması — backend (.NET Minimal API) ve frontend (Angular) için. Kullanıcı "güvenlik taraması yap", "şu endpoint'i güvenlik açısından incele", "OWASP kontrolü yap" gibi bir istekte bulunduğunda tetiklenir. Sadece bekleyen bir diff'i değil, istenen kapsamdaki (tüm repo veya belirtilen endpoint) mevcut kodu tarar; bulguları önceliklendirilmiş bir raporla sunar, onay almadan kod değiştirmez. Bu raporu security-reports klasörü altında manalı bir md dosyasına yazar.
 ---
 
 # DevBlog Güvenlik Tarama Skill'i
