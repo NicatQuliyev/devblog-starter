@@ -1,9 +1,9 @@
-<h1 class="mb-4">Yorumlar</h1>
-<div class="list-group mb-4">
+<h1>Yorumlar</h1>
+<div class="comment-list">
   @for (comment of comments; track comment.id) {
-    <div class="list-group-item">
-      <p class="mb-1">{{ comment.body }}</p>
-      <small class="text-muted">
+    <div class="comment-card">
+      <p>{{ comment.body }}</p>
+      <small class="comment-meta">
         <strong>{{ comment.authorName }}</strong> —
         {{ comment.createdAt | date:'short' }} —
         <a [routerLink]="['/posts', comment.postSlug]">{{ comment.postTitle }}</a>
@@ -12,8 +12,8 @@
   }
 </div>
 
-<div class="d-flex justify-content-between align-items-center">
-  <button class="btn btn-secondary" (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
+<div class="pagination">
+  <button appearance="secondary" tuiButton (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
   <span>Sayfa {{ page }} / {{ totalPages }}</span>
-  <button class="btn btn-secondary" (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
+  <button appearance="secondary" tuiButton (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
 </div>
