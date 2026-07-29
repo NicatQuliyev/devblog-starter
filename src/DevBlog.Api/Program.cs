@@ -7,6 +7,7 @@ using DevBlog.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
 var envPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".env");
@@ -58,6 +59,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 // 4. Authorization
 builder.Services.AddAuthorization();
 
+// 4b. Rate Limiting
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("chat", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = 10;
+        limiterOptions.Window = TimeSpan.FromMinutes(1);
+        limiterOptions.QueueLimit = 0;
+    });
+});
+
 // 5. OpenAPI
 builder.Services.AddOpenApi();
 
@@ -74,6 +86,7 @@ using (var scope = app.Services.CreateScope())
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
@@ -83,5 +96,6 @@ if (app.Environment.IsDevelopment())
 PostsEndpoint.Map(app);
 CommentsEndpoint.Map(app);
 AuthEndpoint.Map(app);
+ChatEndpoint.Map(app);
 
 app.Run();

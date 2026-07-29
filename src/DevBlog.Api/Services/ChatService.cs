@@ -48,26 +48,34 @@ public class ChatService : IChatService
 
         var systemPrompt = BuildSystemPrompt(similarPosts, out var relevantPosts);
 
-        IAsyncEnumerable<string>? deltas = null;
+        var deltas = _anthropicClient.StreamMessageAsync(systemPrompt, question, ct);
+        await using var enumerator = deltas.GetAsyncEnumerator(ct);
+
         string? generationError = null;
-        try
+        while (true)
         {
-            deltas = _anthropicClient.StreamMessageAsync(systemPrompt, question, ct);
-        }
-        catch (InvalidOperationException ex)
-        {
-            generationError = ex.Message;
+            string current;
+            try
+            {
+                if (!await enumerator.MoveNextAsync())
+                {
+                    break;
+                }
+                current = enumerator.Current;
+            }
+            catch (InvalidOperationException ex)
+            {
+                generationError = ex.Message;
+                break;
+            }
+
+            yield return new ChatStreamEvent.Delta(current);
         }
 
         if (generationError is not null)
         {
             yield return new ChatStreamEvent.Error(generationError);
             yield break;
-        }
-
-        await foreach (var delta in deltas!)
-        {
-            yield return new ChatStreamEvent.Delta(delta);
         }
 
         yield return new ChatStreamEvent.Sources(
