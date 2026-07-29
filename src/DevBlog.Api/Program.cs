@@ -29,6 +29,7 @@ builder.Services.AddScoped<IPostService, PostService>();
 builder.Services.AddScoped<IPostLikeRepository, PostLikeRepository>();
 builder.Services.AddScoped<ILikeService, LikeService>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddHttpClient<DevBlog.Api.Infrastructure.VoyageAiClient>();
 
 // 2. CORS — TODO: restrict in production
 builder.Services.AddCors(options =>
