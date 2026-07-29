@@ -142,4 +142,99 @@ public static class EmbeddingTools
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(text));
         return Convert.ToHexString(bytes);
     }
+
+    [McpServerTool(Name = "search_posts_semantic"), Description("Sorgu metnini VoyageAI ile vektörleyip, PostEmbeddings tablosundaki vektörlerle kosinüs benzerliğine göre en alakalı postları döndürür. Önce vectorize_posts tool'u çalıştırılmış olmalıdır.")]
+    public static async Task<CallToolResult> SearchPostsSemantic(
+        VoyageAiClient voyageAiClient,
+        [Description("Aranacak sorgu metni.")] string query,
+        CancellationToken cancellationToken,
+        [Description("Döndürülecek maksimum post sayısı. Varsayılan değer 5'tir.")] int limit = 5)
+    {
+        using var connection = new SqliteConnection($"Data Source={Program.SqliteDbPath}");
+        connection.Open();
+
+        var rows = new List<(string Slug, string Title, float[] Embedding)>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT p.Slug, p.Title, e.Embedding
+                FROM PostEmbeddings e
+                JOIN Posts p ON p.Id = e.PostId
+                """;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var slug = reader.GetString(0);
+                var title = reader.GetString(1);
+                var bytes = (byte[])reader[2];
+                var vector = new float[bytes.Length / sizeof(float)];
+                Buffer.BlockCopy(bytes, 0, vector, 0, bytes.Length);
+                rows.Add((slug, title, vector));
+            }
+        }
+
+        if (rows.Count == 0)
+        {
+            return new CallToolResult
+            {
+                IsError = true,
+                Content = [new TextContentBlock { Text = "PostEmbeddings tablosu boş. Önce vectorize_posts tool'unu çalıştırın." }],
+            };
+        }
+
+        List<float[]> queryEmbeddings;
+        try
+        {
+            queryEmbeddings = await voyageAiClient.EmbedAsync([query], "query", cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return new CallToolResult
+            {
+                IsError = true,
+                Content = [new TextContentBlock { Text = ex.Message }],
+            };
+        }
+
+        var queryVector = queryEmbeddings[0];
+        var results = rows
+            .Select(r => new
+            {
+                r.Slug,
+                r.Title,
+                Score = CosineSimilarity(queryVector, r.Embedding),
+            })
+            .OrderByDescending(r => r.Score)
+            .Take(limit)
+            .Select(r => new Dictionary<string, object?>
+            {
+                ["slug"] = r.Slug,
+                ["title"] = r.Title,
+                ["score"] = r.Score,
+            })
+            .ToList();
+
+        return new CallToolResult
+        {
+            Content = [new TextContentBlock { Text = System.Text.Json.JsonSerializer.Serialize(results) }],
+        };
+    }
+
+    private static double CosineSimilarity(float[] a, float[] b)
+    {
+        double dot = 0, normA = 0, normB = 0;
+        for (var i = 0; i < a.Length; i++)
+        {
+            dot += a[i] * b[i];
+            normA += a[i] * a[i];
+            normB += b[i] * b[i];
+        }
+
+        if (normA == 0 || normB == 0)
+        {
+            return 0;
+        }
+
+        return dot / (Math.Sqrt(normA) * Math.Sqrt(normB));
+    }
 }
