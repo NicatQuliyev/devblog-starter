@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,6 +12,8 @@ interface ChatMessage {
   sources?: ChatSource[];
   error?: boolean;
 }
+
+const STORAGE_KEY = 'devblog-chat-history';
 
 @Component({
   selector: 'app-chat',
@@ -94,13 +96,26 @@ interface ChatMessage {
     }
   `
 })
-export class ChatComponent {
+export class ChatComponent implements OnInit {
   private chatService = inject(ChatService);
   private cdr = inject(ChangeDetectorRef);
 
   question = '';
   messages: ChatMessage[] = [];
   loading = false;
+
+  ngOnInit() {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) {
+      return;
+    }
+
+    try {
+      this.messages = JSON.parse(stored);
+    } catch {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
 
   renderMarkdown(text: string): string {
     return marked.parse(text, { async: false, breaks: true }) as string;
@@ -136,6 +151,7 @@ export class ChatComponent {
     } finally {
       this.loading = false;
       this.cdr.detectChanges();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.messages));
     }
   }
 }
