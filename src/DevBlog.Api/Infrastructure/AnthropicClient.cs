@@ -19,7 +19,7 @@ public class AnthropicClient
                 "ANTHROPIC_API_KEY ortam değişkeni tanımlı değil. Anthropic çağrıları yapılamaz.");
         }
 
-        httpClient.BaseAddress = new Uri("https://api.anthropic.com/v1/");
+        httpClient.BaseAddress = new Uri("https://api.deepseek.com/anthropic/");
         httpClient.DefaultRequestHeaders.Add("x-api-key", apiKey);
         httpClient.DefaultRequestHeaders.Add("anthropic-version", "2023-06-01");
         httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
