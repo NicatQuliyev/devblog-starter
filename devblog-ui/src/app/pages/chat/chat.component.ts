@@ -37,21 +37,25 @@ const STORAGE_KEY = 'devblog-chat-history';
       overflow-y: auto;
     }
     .chat-message {
+      box-sizing: border-box;
       border-radius: var(--tui-radius-l);
       padding: 0.75rem 1rem;
-      max-width: 75%;
     }
     .chat-message.user {
       align-self: flex-end;
+      max-width: 75%;
       background: var(--tui-background-accent-1);
       color: var(--tui-text-primary-on-accent-1);
       white-space: pre-wrap;
     }
     .chat-message.assistant {
-      align-self: flex-start;
+      align-self: stretch;
+      width: 100%;
       background: var(--tui-background-neutral-1);
     }
     .chat-message.error {
+      align-self: stretch;
+      width: 100%;
       background: var(--tui-status-negative-pale);
       color: var(--tui-status-negative);
       white-space: pre-wrap;
