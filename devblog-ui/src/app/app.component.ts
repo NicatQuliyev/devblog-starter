@@ -19,6 +19,10 @@ import { TuiRoot, TuiLink, TuiIcon } from '@taiga-ui/core';
             <tui-icon icon="@tui.message-circle" />
             Comments
           </a>
+          <a tuiLink routerLink="/chat">
+            <tui-icon icon="@tui.bot" />
+            Chat
+          </a>
           <a tuiLink routerLink="/login">
             <tui-icon icon="@tui.log-in" />
             Login

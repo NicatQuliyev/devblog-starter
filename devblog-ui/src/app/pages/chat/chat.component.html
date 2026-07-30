@@ -1,0 +1,32 @@
+<div class="chat-page">
+  <h1>Blog Asistanı</h1>
+  <p>Sadece blogdaki yazılara dayanarak sorularını cevaplar.</p>
+
+  <div class="chat-messages">
+    @for (message of messages; track $index) {
+      <div class="chat-message" [class.user]="message.role === 'user'"
+           [class.assistant]="message.role === 'assistant'"
+           [class.error]="message.error">
+        {{ message.text }}
+        @if (message.sources && message.sources.length > 0) {
+          <div class="chat-sources">
+            <strong>Kaynaklar:</strong>
+            @for (source of message.sources; track source.slug) {
+              <a routerLink="/posts/{{ source.slug }}">{{ source.title }}</a>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <form class="chat-form" (ngSubmit)="send()">
+    <tui-textfield>
+      <label tuiLabel>Soru</label>
+      <input tuiInput [(ngModel)]="question" name="question" [disabled]="loading" required>
+    </tui-textfield>
+    <button appearance="primary" tuiButton type="submit" [disabled]="loading">
+      {{ loading ? 'Yanıtlanıyor...' : 'Gönder' }}
+    </button>
+  </form>
+</div>
