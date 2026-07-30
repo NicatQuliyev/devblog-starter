@@ -2,7 +2,7 @@
   <h1>Blog Asistanı</h1>
   <p>Sadece blogdaki yazılara dayanarak sorularını cevaplar.</p>
 
-  <div class="chat-messages">
+  <div class="chat-messages" #messagesContainer>
     @for (message of messages; track $index) {
       <div class="chat-message" [class.user]="message.role === 'user'"
            [class.assistant]="message.role === 'assistant'"

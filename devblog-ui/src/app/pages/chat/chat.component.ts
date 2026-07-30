@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -33,6 +33,8 @@ const STORAGE_KEY = 'devblog-chat-history';
       flex-direction: column;
       gap: 0.75rem;
       min-height: 200px;
+      max-height: 55vh;
+      overflow-y: auto;
     }
     .chat-message {
       border-radius: var(--tui-radius-l);
@@ -96,9 +98,11 @@ const STORAGE_KEY = 'devblog-chat-history';
     }
   `
 })
-export class ChatComponent implements OnInit {
+export class ChatComponent implements OnInit, AfterViewInit {
   private chatService = inject(ChatService);
   private cdr = inject(ChangeDetectorRef);
+
+  @ViewChild('messagesContainer') private messagesContainer?: ElementRef<HTMLElement>;
 
   question = '';
   messages: ChatMessage[] = [];
@@ -117,6 +121,17 @@ export class ChatComponent implements OnInit {
     }
   }
 
+  ngAfterViewInit() {
+    this.scrollToBottom();
+  }
+
+  private scrollToBottom() {
+    const el = this.messagesContainer?.nativeElement;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+
   renderMarkdown(text: string): string {
     return marked.parse(text, { async: false, breaks: true }) as string;
   }
@@ -132,6 +147,8 @@ export class ChatComponent implements OnInit {
     this.messages.push(assistantMessage);
     this.question = '';
     this.loading = true;
+    this.cdr.detectChanges();
+    this.scrollToBottom();
 
     try {
       for await (const event of this.chatService.streamChat(question)) {
@@ -144,6 +161,7 @@ export class ChatComponent implements OnInit {
           assistantMessage.error = true;
         }
         this.cdr.detectChanges();
+        this.scrollToBottom();
       }
     } catch {
       assistantMessage.text = 'Bağlantı hatası oluştu.';
@@ -151,6 +169,7 @@ export class ChatComponent implements OnInit {
     } finally {
       this.loading = false;
       this.cdr.detectChanges();
+      this.scrollToBottom();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.messages));
     }
   }
