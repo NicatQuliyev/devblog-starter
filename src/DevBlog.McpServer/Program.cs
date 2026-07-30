@@ -14,6 +14,12 @@ public class Program
 
     public static async Task Main(string[] args)
     {
+        var envPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".env");
+        if (File.Exists(envPath))
+        {
+            DotNetEnv.Env.Load(envPath);
+        }
+
         var builder = Host.CreateApplicationBuilder(args);
 
         builder.Logging.AddConsole(options =>

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/DevBlog.Api/DevBlog.Api.csproj" />
+    <Project Path="src/DevBlog.McpServer/DevBlog.McpServer.csproj" />
   </Folder>
 </Solution>
