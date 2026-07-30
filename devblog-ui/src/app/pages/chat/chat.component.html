@@ -7,7 +7,11 @@
       <div class="chat-message" [class.user]="message.role === 'user'"
            [class.assistant]="message.role === 'assistant'"
            [class.error]="message.error">
-        {{ message.text }}
+        @if (message.role === 'assistant' && !message.error) {
+          <div class="markdown-body" [innerHTML]="renderMarkdown(message.text)"></div>
+        } @else {
+          {{ message.text }}
+        }
         @if (message.sources && message.sources.length > 0) {
           <div class="chat-sources">
             <strong>Kaynaklar:</strong>

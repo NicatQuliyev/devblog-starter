@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TuiButton, TuiInput } from '@taiga-ui/core';
+import { marked } from 'marked';
 import { ChatService, ChatSource } from '../../services/chat.service';
 
 interface ChatMessage {
@@ -34,12 +35,12 @@ interface ChatMessage {
     .chat-message {
       border-radius: var(--tui-radius-l);
       padding: 0.75rem 1rem;
-      white-space: pre-wrap;
     }
     .chat-message.user {
       align-self: flex-end;
       background: var(--tui-background-accent-1);
       color: var(--tui-text-primary-on-accent-1);
+      white-space: pre-wrap;
     }
     .chat-message.assistant {
       align-self: flex-start;
@@ -48,6 +49,33 @@ interface ChatMessage {
     .chat-message.error {
       background: var(--tui-status-negative-pale);
       color: var(--tui-status-negative);
+      white-space: pre-wrap;
+    }
+    .markdown-body :first-child {
+      margin-top: 0;
+    }
+    .markdown-body :last-child {
+      margin-bottom: 0;
+    }
+    .markdown-body pre {
+      background: var(--tui-background-elevation-1);
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--tui-radius-m);
+      overflow-x: auto;
+    }
+    .markdown-body code {
+      background: var(--tui-background-elevation-1);
+      padding: 0.1rem 0.3rem;
+      border-radius: var(--tui-radius-s);
+      font-size: 0.9em;
+    }
+    .markdown-body pre code {
+      background: none;
+      padding: 0;
+    }
+    .markdown-body ul,
+    .markdown-body ol {
+      padding-inline-start: 1.25rem;
     }
     .chat-sources {
       margin-top: 0.5rem;
@@ -73,6 +101,10 @@ export class ChatComponent {
   question = '';
   messages: ChatMessage[] = [];
   loading = false;
+
+  renderMarkdown(text: string): string {
+    return marked.parse(text, { async: false, breaks: true }) as string;
+  }
 
   async send() {
     const question = this.question.trim();
