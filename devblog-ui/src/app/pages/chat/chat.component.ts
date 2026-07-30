@@ -25,7 +25,7 @@ const STORAGE_KEY = 'devblog-chat-history';
       display: flex;
       flex-direction: column;
       gap: 1rem;
-      max-width: 640px;
+      max-width: 900px;
       margin: 0 auto;
     }
     .chat-messages {
@@ -39,6 +39,7 @@ const STORAGE_KEY = 'devblog-chat-history';
     .chat-message {
       border-radius: var(--tui-radius-l);
       padding: 0.75rem 1rem;
+      max-width: 75%;
     }
     .chat-message.user {
       align-self: flex-end;
@@ -92,6 +93,9 @@ const STORAGE_KEY = 'devblog-chat-history';
       display: flex;
       gap: 0.5rem;
       align-items: flex-end;
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
     }
     .chat-form tui-textfield {
       flex: 1;
