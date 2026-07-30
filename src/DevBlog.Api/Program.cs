@@ -33,6 +33,7 @@ builder.Services.AddScoped<IPostEmbeddingRepository, PostEmbeddingRepository>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddHttpClient<DevBlog.Api.Infrastructure.VoyageAiClient>();
+builder.Services.AddHttpClient<DevBlog.Api.Infrastructure.GeminiClient>();
 builder.Services.AddHttpClient<DevBlog.Api.Infrastructure.AnthropicClient>();
 
 // 2. CORS — TODO: restrict in production

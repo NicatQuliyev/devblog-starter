@@ -11,15 +11,18 @@ public class ChatService : IChatService
 
     private readonly VoyageAiClient _voyageAiClient;
     private readonly IPostEmbeddingRepository _postEmbeddingRepository;
+    private readonly GeminiClient _geminiClient;
     private readonly AnthropicClient _anthropicClient;
 
     public ChatService(
         VoyageAiClient voyageAiClient,
         IPostEmbeddingRepository postEmbeddingRepository,
+        GeminiClient geminiClient,
         AnthropicClient anthropicClient)
     {
         _voyageAiClient = voyageAiClient;
         _postEmbeddingRepository = postEmbeddingRepository;
+        _geminiClient = geminiClient;
         _anthropicClient = anthropicClient;
     }
 
@@ -48,28 +51,86 @@ public class ChatService : IChatService
 
         var systemPrompt = BuildSystemPrompt(similarPosts, out var relevantPosts);
 
-        var deltas = _anthropicClient.StreamMessageAsync(systemPrompt, question, ct);
-        await using var enumerator = deltas.GetAsyncEnumerator(ct);
+        // Gemini (free tier) varsayılan sağlayıcıdır. İlk chunk alınmadan hata olursa
+        // (ör. GEMINI_API_KEY eksik/kota doldu) Anthropic'e sessizce düşülür. Stream
+        // başladıktan sonra bir hata olursa akış zaten kullanıcıya ulaşmış demektir,
+        // bu durumda temiz bir şekilde yeniden başlatmak yerine hata olarak bildirilir.
+        var geminiDeltas = _geminiClient.StreamGenerateContentAsync(systemPrompt, question, ct);
+        var geminiEnumerator = geminiDeltas.GetAsyncEnumerator(ct);
 
-        string? generationError = null;
-        while (true)
+        string? firstChunk = null;
+        var geminiAvailable = false;
+        try
         {
-            string current;
-            try
+            if (await geminiEnumerator.MoveNextAsync())
             {
-                if (!await enumerator.MoveNextAsync())
+                firstChunk = geminiEnumerator.Current;
+                geminiAvailable = true;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            geminiAvailable = false;
+        }
+
+        string? generationError;
+        if (geminiAvailable)
+        {
+            if (firstChunk is not null)
+            {
+                yield return new ChatStreamEvent.Delta(firstChunk);
+            }
+
+            generationError = null;
+            while (true)
+            {
+                string current;
+                try
                 {
+                    if (!await geminiEnumerator.MoveNextAsync())
+                    {
+                        break;
+                    }
+                    current = geminiEnumerator.Current;
+                }
+                catch (InvalidOperationException ex)
+                {
+                    generationError = ex.Message;
                     break;
                 }
-                current = enumerator.Current;
-            }
-            catch (InvalidOperationException ex)
-            {
-                generationError = ex.Message;
-                break;
+
+                yield return new ChatStreamEvent.Delta(current);
             }
 
-            yield return new ChatStreamEvent.Delta(current);
+            await geminiEnumerator.DisposeAsync();
+        }
+        else
+        {
+            await geminiEnumerator.DisposeAsync();
+
+            var anthropicDeltas = _anthropicClient.StreamMessageAsync(systemPrompt, question, ct);
+            await using var anthropicEnumerator = anthropicDeltas.GetAsyncEnumerator(ct);
+
+            generationError = null;
+            while (true)
+            {
+                string current;
+                try
+                {
+                    if (!await anthropicEnumerator.MoveNextAsync())
+                    {
+                        break;
+                    }
+                    current = anthropicEnumerator.Current;
+                }
+                catch (InvalidOperationException ex)
+                {
+                    generationError = ex.Message;
+                    break;
+                }
+
+                yield return new ChatStreamEvent.Delta(current);
+            }
         }
 
         if (generationError is not null)
