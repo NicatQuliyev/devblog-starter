@@ -15,6 +15,17 @@ interface ChatMessage {
 
 const STORAGE_KEY = 'devblog-chat-history';
 
+const THINKING_WORDS = [
+  'Düşünüyor',
+  'Araştırıyor',
+  'Yazıları tarıyor',
+  'Derliyor',
+  'Harmanlıyor',
+  'Bağlam kuruyor',
+  'Tartıyor',
+  'Yanıt oluşturuyor',
+];
+
 @Component({
   selector: 'app-chat',
   standalone: true,
@@ -104,6 +115,41 @@ const STORAGE_KEY = 'devblog-chat-history';
     .chat-form tui-textfield {
       flex: 1;
     }
+    .thinking {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--tui-text-secondary);
+    }
+    .thinking-word {
+      font-size: 0.9rem;
+      animation: thinking-fade 1.8s ease-in-out infinite;
+    }
+    .thinking-dots {
+      display: inline-flex;
+      gap: 0.2rem;
+    }
+    .thinking-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: thinking-bounce 1s ease-in-out infinite;
+    }
+    .thinking-dots span:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+    .thinking-dots span:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+    @keyframes thinking-bounce {
+      0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-3px); }
+    }
+    @keyframes thinking-fade {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
   `
 })
 export class ChatComponent implements OnInit, AfterViewInit {
@@ -115,6 +161,10 @@ export class ChatComponent implements OnInit, AfterViewInit {
   question = '';
   messages: ChatMessage[] = [];
   loading = false;
+  thinkingWord = THINKING_WORDS[0];
+
+  private abortController?: AbortController;
+  private thinkingInterval?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -155,12 +205,18 @@ export class ChatComponent implements OnInit, AfterViewInit {
     this.messages.push(assistantMessage);
     this.question = '';
     this.loading = true;
+    this.startThinking();
     this.cdr.detectChanges();
     this.scrollToBottom();
 
+    this.abortController = new AbortController();
+
     try {
-      for await (const event of this.chatService.streamChat(question)) {
+      for await (const event of this.chatService.streamChat(question, this.abortController.signal)) {
         if (event.type === 'delta') {
+          if (!assistantMessage.text) {
+            this.stopThinking();
+          }
           assistantMessage.text += event.text;
         } else if (event.type === 'sources') {
           assistantMessage.sources = event.sources;
@@ -171,14 +227,41 @@ export class ChatComponent implements OnInit, AfterViewInit {
         this.cdr.detectChanges();
         this.scrollToBottom();
       }
-    } catch {
-      assistantMessage.text = 'Bağlantı hatası oluştu.';
-      assistantMessage.error = true;
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        assistantMessage.text = 'Bağlantı hatası oluştu.';
+        assistantMessage.error = true;
+      } else if (!assistantMessage.text) {
+        assistantMessage.text = 'Yanıt durduruldu.';
+      }
     } finally {
+      this.stopThinking();
       this.loading = false;
+      this.abortController = undefined;
       this.cdr.detectChanges();
       this.scrollToBottom();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.messages));
+    }
+  }
+
+  stop() {
+    this.abortController?.abort();
+  }
+
+  private startThinking() {
+    let index = 0;
+    this.thinkingWord = THINKING_WORDS[index];
+    this.thinkingInterval = setInterval(() => {
+      index = (index + 1) % THINKING_WORDS.length;
+      this.thinkingWord = THINKING_WORDS[index];
+      this.cdr.detectChanges();
+    }, 1800);
+  }
+
+  private stopThinking() {
+    if (this.thinkingInterval) {
+      clearInterval(this.thinkingInterval);
+      this.thinkingInterval = undefined;
     }
   }
 }

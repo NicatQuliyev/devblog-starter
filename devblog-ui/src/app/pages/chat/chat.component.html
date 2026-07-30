@@ -8,7 +8,16 @@
            [class.assistant]="message.role === 'assistant'"
            [class.error]="message.error">
         @if (message.role === 'assistant' && !message.error) {
-          <div class="markdown-body" [innerHTML]="renderMarkdown(message.text)"></div>
+          @if (!message.text && loading && $last) {
+            <div class="thinking">
+              <span class="thinking-dots">
+                <span></span><span></span><span></span>
+              </span>
+              <span class="thinking-word">{{ thinkingWord }}…</span>
+            </div>
+          } @else {
+            <div class="markdown-body" [innerHTML]="renderMarkdown(message.text)"></div>
+          }
         } @else {
           {{ message.text }}
         }
@@ -29,8 +38,12 @@
       <label tuiLabel>Soru</label>
       <input tuiInput [(ngModel)]="question" name="question" [disabled]="loading" required>
     </tui-textfield>
-    <button appearance="primary" tuiButton type="submit" [disabled]="loading">
-      {{ loading ? 'Yanıtlanıyor...' : 'Gönder' }}
-    </button>
+    @if (loading) {
+      <button appearance="secondary" tuiIconButton type="button" iconStart="@tui.square" title="Durdur" (click)="stop()">
+      </button>
+    } @else {
+      <button appearance="primary" tuiIconButton type="submit" iconStart="@tui.arrow-up" title="Gönder" [disabled]="!question.trim()">
+      </button>
+    }
   </form>
 </div>
