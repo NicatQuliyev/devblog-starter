@@ -32,7 +32,7 @@
     <form (ngSubmit)="submitComment()">
       <tui-textfield>
         <label tuiLabel>Your name</label>
-        <input tuiTextfield [(ngModel)]="commentAuthor" name="author" required>
+        <input tuiInput [(ngModel)]="commentAuthor" name="author" required>
       </tui-textfield>
       <tui-textfield>
         <label tuiLabel>Your comment</label>

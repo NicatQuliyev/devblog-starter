@@ -6,11 +6,11 @@
   <form (ngSubmit)="login()">
     <tui-textfield>
       <label tuiLabel>Username</label>
-      <input tuiTextfield [(ngModel)]="username" name="username" required>
+      <input tuiInput [(ngModel)]="username" name="username" required>
     </tui-textfield>
     <tui-textfield>
       <label tuiLabel>Password</label>
-      <input tuiTextfield type="password" [(ngModel)]="password" name="password" required>
+      <input tuiInput type="password" [(ngModel)]="password" name="password" required>
     </tui-textfield>
     <button appearance="primary" tuiButton type="submit">Login</button>
   </form>

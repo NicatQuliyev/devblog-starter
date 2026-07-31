@@ -3,13 +3,13 @@ import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PostService, PostDetail } from '../../services/post.service';
-import { TuiButton, TuiIcon, TuiTextfield, TuiLabel, TuiNotification } from '@taiga-ui/core';
+import { TuiButton, TuiIcon, TuiTextfield, TuiInput, TuiLabel, TuiNotification } from '@taiga-ui/core';
 import { TuiTextarea } from '@taiga-ui/kit';
 
 @Component({
   selector: 'app-post-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, TuiButton, TuiIcon, TuiTextfield, TuiLabel, TuiTextarea, TuiNotification],
+  imports: [CommonModule, FormsModule, TuiButton, TuiIcon, TuiTextfield, TuiInput, TuiLabel, TuiTextarea, TuiNotification],
   templateUrl: './post-detail.component.html',
   styles: `
     .post-article {

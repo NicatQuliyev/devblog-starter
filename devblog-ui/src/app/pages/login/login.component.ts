@@ -3,12 +3,12 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
-import { TuiTextfield, TuiLabel, TuiButton, TuiNotification } from '@taiga-ui/core';
+import { TuiTextfield, TuiInput, TuiLabel, TuiButton, TuiNotification } from '@taiga-ui/core';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, CommonModule, TuiTextfield, TuiLabel, TuiButton, TuiNotification],
+  imports: [FormsModule, CommonModule, TuiTextfield, TuiInput, TuiLabel, TuiButton, TuiNotification],
   templateUrl: './login.component.html',
   styles: `
     .login-page {

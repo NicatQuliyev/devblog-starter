@@ -2,7 +2,7 @@
 <form class="search-entry" (ngSubmit)="onSearchSubmit()">
   <tui-textfield>
     <label tuiLabel>Ara</label>
-    <input tuiTextfield [(ngModel)]="searchInput" name="searchInput" placeholder="Yazılarda ara...">
+    <input tuiInput [(ngModel)]="searchInput" name="searchInput" placeholder="Yazılarda ara...">
   </tui-textfield>
   <button appearance="primary" tuiButton type="submit">Ara</button>
 </form>

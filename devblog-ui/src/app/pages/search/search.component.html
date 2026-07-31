@@ -4,7 +4,7 @@
   <form class="search-form" (ngSubmit)="onSubmit()">
     <tui-textfield>
       <label tuiLabel>Ara</label>
-      <input tuiTextfield [(ngModel)]="queryInput" name="q" placeholder="Başlık, içerik veya etiket...">
+      <input tuiInput [(ngModel)]="queryInput" name="q" placeholder="Başlık, içerik veya etiket...">
     </tui-textfield>
     <button appearance="primary" tuiButton type="submit">Ara</button>
   </form>

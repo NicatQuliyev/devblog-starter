@@ -3,12 +3,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PostService, PostSummary } from '../../services/post.service';
-import { TuiButton, TuiIcon, TuiTextfield, TuiLabel } from '@taiga-ui/core';
+import { TuiButton, TuiIcon, TuiTextfield, TuiInput, TuiLabel } from '@taiga-ui/core';
 
 @Component({
   selector: 'app-post-list',
   standalone: true,
-  imports: [RouterLink, CommonModule, FormsModule, TuiButton, TuiIcon, TuiTextfield, TuiLabel],
+  imports: [RouterLink, CommonModule, FormsModule, TuiButton, TuiIcon, TuiTextfield, TuiInput, TuiLabel],
   templateUrl: './post-list.component.html',
   styles: `
     .search-entry {
@@ -17,6 +17,9 @@ import { TuiButton, TuiIcon, TuiTextfield, TuiLabel } from '@taiga-ui/core';
       align-items: flex-end;
       max-width: 480px;
       margin-bottom: 1rem;
+    }
+    .search-entry tui-textfield {
+      flex: 1;
     }
     .post-list {
       display: flex;

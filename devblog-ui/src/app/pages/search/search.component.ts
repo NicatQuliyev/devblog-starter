@@ -2,13 +2,13 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TuiTextfield, TuiLabel, TuiButton } from '@taiga-ui/core';
+import { TuiTextfield, TuiInput, TuiLabel, TuiButton } from '@taiga-ui/core';
 import { PostService, PostSummary } from '../../services/post.service';
 
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [RouterLink, CommonModule, FormsModule, TuiTextfield, TuiLabel, TuiButton],
+  imports: [RouterLink, CommonModule, FormsModule, TuiTextfield, TuiInput, TuiLabel, TuiButton],
   templateUrl: './search.component.html',
   styles: `
     .search-page {
@@ -21,6 +21,9 @@ import { PostService, PostSummary } from '../../services/post.service';
       gap: 0.75rem;
       align-items: flex-end;
       max-width: 480px;
+    }
+    .search-form tui-textfield {
+      flex: 1;
     }
     .search-hint {
       color: var(--tui-text-secondary);
