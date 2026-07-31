@@ -18,6 +18,11 @@ export const routes: Routes = [
       import('./pages/comment-list/comment-list.component').then(m => m.CommentListComponent)
   },
   {
+    path: 'search',
+    loadComponent: () =>
+      import('./pages/search/search.component').then(m => m.SearchComponent)
+  },
+  {
     path: 'login',
     loadComponent: () =>
       import('./pages/login/login.component').then(m => m.LoginComponent)
