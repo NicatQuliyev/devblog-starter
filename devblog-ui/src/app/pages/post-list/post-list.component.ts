@@ -27,6 +27,13 @@ import { TuiButton, TuiIcon } from '@taiga-ui/core';
     .post-tags {
       color: var(--tui-text-secondary);
     }
+    .comment-count-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-left: 0.75rem;
+      color: var(--tui-text-secondary);
+    }
     .pagination {
       display: flex;
       justify-content: space-between;
