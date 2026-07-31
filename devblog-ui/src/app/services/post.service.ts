@@ -51,6 +51,11 @@ export class PostService {
     return this.http.get<PostDetail>(`${environment.apiUrl}/posts/${slug}`);
   }
 
+  searchPosts(q: string, page = 1, pageSize = 10) {
+    const params = new HttpParams().set('q', q).set('page', page).set('pageSize', pageSize);
+    return this.http.get<PagedResult<PostSummary>>(`${environment.apiUrl}/posts/search`, { params });
+  }
+
   createPost(data: { title: string; content: string; slug: string; tags: string }) {
     return this.http.post(`${environment.apiUrl}/posts`, data);
   }
