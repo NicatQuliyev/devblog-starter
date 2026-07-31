@@ -1,15 +1,23 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { PostService, PostSummary } from '../../services/post.service';
-import { TuiButton, TuiIcon } from '@taiga-ui/core';
+import { TuiButton, TuiIcon, TuiTextfield, TuiLabel } from '@taiga-ui/core';
 
 @Component({
   selector: 'app-post-list',
   standalone: true,
-  imports: [RouterLink, CommonModule, TuiButton, TuiIcon],
+  imports: [RouterLink, CommonModule, FormsModule, TuiButton, TuiIcon, TuiTextfield, TuiLabel],
   templateUrl: './post-list.component.html',
   styles: `
+    .search-entry {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+      max-width: 480px;
+      margin-bottom: 1rem;
+    }
     .post-list {
       display: flex;
       flex-direction: column;
@@ -51,6 +59,7 @@ export class PostListComponent implements OnInit {
   pageSize = 10;
   totalPages = 0;
   likingSlugs = new Set<string>();
+  searchInput = '';
 
   ngOnInit() {
     this.route.queryParamMap.subscribe((params) => {
@@ -58,6 +67,13 @@ export class PostListComponent implements OnInit {
       this.page = Number.isNaN(parsedPage) || parsedPage < 1 ? 1 : parsedPage;
       this.loadPosts();
     });
+  }
+
+  onSearchSubmit() {
+    if (this.searchInput.trim().length === 0) {
+      return;
+    }
+    this.router.navigate(['/search'], { queryParams: { q: this.searchInput } });
   }
 
   loadPosts() {

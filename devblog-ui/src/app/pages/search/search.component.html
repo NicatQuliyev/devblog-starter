@@ -1,0 +1,39 @@
+<div class="search-page">
+  <h1>Arama</h1>
+
+  <form class="search-form" (ngSubmit)="onSubmit()">
+    <tui-textfield>
+      <label tuiLabel>Ara</label>
+      <input tuiTextfield [(ngModel)]="queryInput" name="q" placeholder="Başlık, içerik veya etiket...">
+    </tui-textfield>
+    <button appearance="primary" tuiButton type="submit">Ara</button>
+  </form>
+
+  @if (errorMessage) {
+    <p class="search-hint">{{ errorMessage }}</p>
+  }
+
+  @if (hasSearched && !errorMessage) {
+    @if (results.length === 0) {
+      <p class="search-hint">Sonuç bulunamadı.</p>
+    } @else {
+      <div class="post-list">
+        @for (post of results; track post.id) {
+          <div class="post-card">
+            <h5>
+              <a [routerLink]="['/posts', post.slug]">{{ post.title }}</a>
+            </h5>
+            <small class="post-meta">{{ post.author }} | {{ post.publishedAt | date:'mediumDate' }}</small>
+            <p class="post-tags"><em>{{ post.tags }}</em></p>
+          </div>
+        }
+      </div>
+
+      <div class="pagination">
+        <button appearance="secondary" tuiButton (click)="previousPage()" [disabled]="page <= 1">Önceki</button>
+        <span>Sayfa {{ page }} / {{ totalPages }}</span>
+        <button appearance="secondary" tuiButton (click)="nextPage()" [disabled]="page >= totalPages">Sonraki</button>
+      </div>
+    }
+  }
+</div>

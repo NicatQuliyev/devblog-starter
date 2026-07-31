@@ -1,4 +1,11 @@
 <h1>Posts</h1>
+<form class="search-entry" (ngSubmit)="onSearchSubmit()">
+  <tui-textfield>
+    <label tuiLabel>Ara</label>
+    <input tuiTextfield [(ngModel)]="searchInput" name="searchInput" placeholder="Yazılarda ara...">
+  </tui-textfield>
+  <button appearance="primary" tuiButton type="submit">Ara</button>
+</form>
 <div class="post-list">
   @for (post of posts; track post.id) {
     <div class="post-card">
