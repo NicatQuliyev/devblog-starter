@@ -64,6 +64,7 @@ public static class PostsEndpoint
                 post.PublishedAt,
                 post.Author,
                 post.Comments,
+                CommentCount = post.Comments.Count(),
                 LikeCount = likeCount,
                 HasLiked = hasLiked
             });
@@ -98,6 +99,6 @@ public static class PostsEndpoint
 
 public record CreatePostRequest(string Title, string Content, string Slug, string Tags);
 public record CreatePostResponse(int Id, string Slug);
-public record PostSummaryResponse(int Id, string Title, string Slug, string Tags, DateTime PublishedAt, string Author, int LikeCount);
+public record PostSummaryResponse(int Id, string Title, string Slug, string Tags, DateTime PublishedAt, string Author, int LikeCount, int CommentCount);
 public record GetPostsResponse(IEnumerable<PostSummaryResponse> Items, int Page, int PageSize, int TotalCount, int TotalPages);
 public record LikePostResponse(int LikeCount, bool AlreadyLiked);

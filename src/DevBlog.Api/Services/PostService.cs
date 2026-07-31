@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DevBlog.Api.Services;
 
-public class PostService(IPostRepository postRepository, IPostLikeRepository postLikeRepository) : IPostService
+public class PostService(IPostRepository postRepository, IPostLikeRepository postLikeRepository, ICommentRepository commentRepository) : IPostService
 {
     public async Task<(bool Success, CreatePostResponse? Post)> CreatePostAsync(CreatePostRequest request, int authorId)
     {
@@ -44,10 +44,11 @@ public class PostService(IPostRepository postRepository, IPostLikeRepository pos
         var (items, totalCount) = await postRepository.GetAllAsync(page, pageSize, tag);
 
         var likeCounts = await postLikeRepository.GetLikeCountsAsync(items.Select(p => p.Id));
+        var commentCounts = await commentRepository.GetCommentCountsAsync(items.Select(p => p.Id));
 
         var responseItems = items.Select(p => new PostSummaryResponse(
             p.Id, p.Title, p.Slug, p.Tags, p.PublishedAt, p.Author.Username,
-            likeCounts.GetValueOrDefault(p.Id)));
+            likeCounts.GetValueOrDefault(p.Id), commentCounts.GetValueOrDefault(p.Id)));
 
         return new GetPostsResponse(
             responseItems,
@@ -71,10 +72,11 @@ public class PostService(IPostRepository postRepository, IPostLikeRepository pos
         var (items, totalCount) = await postRepository.SearchAsync(trimmedQuery, page, pageSize);
 
         var likeCounts = await postLikeRepository.GetLikeCountsAsync(items.Select(p => p.Id));
+        var commentCounts = await commentRepository.GetCommentCountsAsync(items.Select(p => p.Id));
 
         var responseItems = items.Select(p => new PostSummaryResponse(
             p.Id, p.Title, p.Slug, p.Tags, p.PublishedAt, p.Author.Username,
-            likeCounts.GetValueOrDefault(p.Id)));
+            likeCounts.GetValueOrDefault(p.Id), commentCounts.GetValueOrDefault(p.Id)));
 
         var result = new GetPostsResponse(
             responseItems,

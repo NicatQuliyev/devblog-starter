@@ -10,6 +10,7 @@ export interface PostSummary {
   publishedAt: string;
   author: string;
   likeCount: number;
+  commentCount: number;
 }
 
 export interface PagedResult<T> {
