@@ -25,3 +25,5 @@ Thumbs.db
 .env
 src/DevBlog.McpServer/.env
 src/DevBlog.Api/.env
+worktrees
+worktrees/*
