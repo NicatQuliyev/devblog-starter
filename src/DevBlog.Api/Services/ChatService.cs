@@ -7,7 +7,11 @@ namespace DevBlog.Api.Services;
 public class ChatService : IChatService
 {
     private const int TopK = 3;
-    private const double RelevanceThreshold = 0.3;
+    // Repository'den skorlanmış tüm postları alacak kadar büyük olmalı; aksi halde
+    // threshold/margin filtrelemesi zaten TopK'ya kırpılmış bir alt kümeye uygulanır.
+    private const int CandidatePoolSize = 1000;
+    private const double RelevanceThreshold = 0.45;
+    private const double RelativeMargin = 0.6;
 
     private readonly VoyageAiClient _voyageAiClient;
     private readonly IPostEmbeddingRepository _postEmbeddingRepository;
@@ -47,7 +51,7 @@ public class ChatService : IChatService
             yield break;
         }
 
-        var similarPosts = await _postEmbeddingRepository.GetTopSimilarAsync(queryEmbeddings![0], TopK, ct);
+        var similarPosts = await _postEmbeddingRepository.GetTopSimilarAsync(queryEmbeddings![0], CandidatePoolSize, ct);
 
         var systemPrompt = BuildSystemPrompt(similarPosts, out var relevantPosts);
 
@@ -145,9 +149,17 @@ public class ChatService : IChatService
 
     private static string BuildSystemPrompt(IReadOnlyList<SimilarPost> similarPosts, out IReadOnlyList<SimilarPost> relevantPosts)
     {
-        relevantPosts = similarPosts.Any(p => p.Score >= RelevanceThreshold)
-            ? similarPosts.Where(p => p.Score >= RelevanceThreshold).ToList()
-            : [];
+        // similarPosts zaten skora göre azalan sırada (bkz. PostEmbeddingRepository).
+        // Önce mutlak eşik + en iyi skora göre göreli marj ile alakasız komşular elenir,
+        // ardından en fazla TopK sonuç gösterilir. Eşik yalnızca sabit boyutlu bir
+        // top-K penceresine değil, tüm sıralı listeye uygulanır.
+        var topScore = similarPosts.Count > 0 ? similarPosts[0].Score : 0;
+        var minScore = Math.Max(RelevanceThreshold, topScore * RelativeMargin);
+
+        relevantPosts = similarPosts
+            .Where(p => p.Score >= minScore)
+            .Take(TopK)
+            .ToList();
 
         if (relevantPosts.Count == 0)
         {
