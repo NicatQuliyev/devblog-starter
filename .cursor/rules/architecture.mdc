@@ -1,0 +1,60 @@
+---
+description: "Target architecture, layering rules, and architectural decisions for DevBlog Starter"
+globs: []
+alwaysApply: true
+---
+
+# Architecture
+
+## Target Layering
+
+Backend follows this layered architecture:
+
+```
+Endpoint → Service (business logic) → Repository (data access) → AppDbContext
+```
+
+- **Endpoint:** Handles HTTP request/response, model binding, and authorization only. No business logic or queries.
+- **Service:** Contains business rules, validations, and orchestration. Works through repositories.
+- **Repository:** The only layer that accesses `AppDbContext`. All data access logic (queries, inserts, updates) lives here.
+
+### Critical Rule
+
+**`AppDbContext` must NEVER be directly injected into an endpoint.** Endpoints must depend on a Service, not `AppDbContext`.
+
+When adding new endpoints/features, always follow this layering.
+
+## Current State
+
+Endpoints are grouped as feature-based static classes, each with a `Map(WebApplication app)` method (`Endpoints/PostsEndpoint.cs`, `CommentsEndpoint.cs`, `AuthEndpoint.cs`), wired at the end of `Program.cs`. No controllers.
+
+Request/response DTOs are defined as `record` types at the bottom of the endpoint file they belong to (e.g., `CreatePostRequest` in `PostsEndpoint.cs`).
+
+### API Routes
+
+- `GET /posts`, `GET /posts/search`, `GET /posts/{slug}`, `POST /posts` (protected), `POST /posts/{slug}/like`
+- `GET /comments`, `POST /posts/{slug}/comments`
+- `POST /auth/login`
+- `POST /chat` (rate-limited)
+
+### Partial Compliance (Known Debt)
+
+Services (`IPostService`, `ICommentService`, `ILikeService`) and Repositories (`IPostRepository`, `ICommentRepository`, `IPostLikeRepository`) exist and are registered via DI in `Program.cs`.
+
+**Compliant:** `GET /posts`, `GET /posts/search`, `POST /posts`, `POST /posts/{slug}/like`, `GET /comments` use Service/Repository layers.
+
+**Non-compliant:** `GET /posts/{slug}`, `POST /posts/{slug}/comments`, and all `AuthEndpoint` handlers still inject `AppDbContext` directly. This is known debt — do not silently fix without discussing with the user.
+
+## Data Model
+
+`Models/` contains: `User` 1—* `Post` 1—* `Comment`, and `Post` 1—* `PostLike` (IP hash-based, prevents duplicate likes).
+
+Relationships configured in `AppDbContext.OnModelCreating` (indexes on `Post.Slug` and `Post.PublishedAt`, FKs for `Post.Author` and `Comment.Post`).
+
+SQLite database (`devblog.db`) stored in API working directory.
+
+## Authentication
+
+JWT bearer auth via `Microsoft.AspNetCore.Authentication.JwtBearer`. `POST /auth/login` generates tokens. Protected endpoints use `.RequireAuthorization()` (currently only `POST /posts`).
+
+Claims: `NameIdentifier` (user id), `Name`, `Role`.

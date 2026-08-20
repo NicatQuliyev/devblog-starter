@@ -1,0 +1,84 @@
+---
+description: "EF Core migration safety checklist and approval workflow"
+globs: ["src/DevBlog.Api/Migrations/**/*", "**/Migrations/**/*.cs"]
+alwaysApply: false
+---
+
+# EF Core Migration Safety
+
+Migrations in DevBlog Starter are auto-applied on startup (`db.Database.Migrate()` in `Program.cs`), meaning a faulty migration runs directly against `devblog.db`. Follow this checklist before creating or applying any migration.
+
+## Process
+
+### 1. Analyze the Model Change
+
+Identify what's changing:
+- New column (nullable vs non-nullable)
+- Column removal
+- Type change
+- Rename
+- Table removal
+- Unique/not-null constraint addition
+
+Check if the affected table already has records. If row count is 0, most risks are eliminated — but verify, don't assume.
+
+### 2. Non-Nullable New Column Check (Required)
+
+If adding a non-nullable column (`NOT NULL`, non-nullable C# type without `= null!` default) **AND** the table already has records:
+
+**Before creating the migration, explicitly ask:**
+> "This column is non-nullable and the table has N existing records. The value `<X>` will be assigned to existing rows. Do you confirm?"
+
+Where `<X>` is a specific, concrete value (e.g., `""`, `0`, `DateTime.UtcNow`, a fixed string). Never say "EF Core will assign something automatically."
+
+Show how the default is applied in migration code:
+```csharp
+migrationBuilder.AddColumn<string>(
+    name: "ReadingTime",
+    table: "Posts",
+    nullable: false,
+    defaultValue: "");
+```
+
+**Do not create or apply the migration without explicit user confirmation.**
+
+### 3. Data Loss Risk Check (Required)
+
+Flag these as data loss risks — user must be warned:
+
+| Risk | Why |
+|------|-----|
+| Column/table removal (`DropColumn`, `DropTable`) | Data permanently deleted |
+| Type narrowing (e.g., `string` → `int`, `nvarchar(max)` → `nvarchar(50)`) | Truncation or parse errors |
+| Unique constraint on existing data | Migration fails if duplicates exist |
+| Rename operations | EF Core may generate drop+add instead of rename, zeroing data |
+
+For any of these:
+1. Clearly state what could be lost
+2. Note this is irreversible
+3. **Do not run `dotnet ef database update` without explicit user confirmation**
+
+### 4. Approval Flow
+
+| Condition | Action |
+|-----------|--------|
+| Risk detected (step 2 or 3) | Show migration, wait for user confirmation before `database update` |
+| No risk (new table, nullable column, empty table) | Note why it's safe, proceed normally |
+
+Each migration requires its own approval — approval for one does not cover the next.
+
+## Commands
+
+```bash
+# Create migration
+dotnet ef migrations add <Name> --project src/DevBlog.Api/DevBlog.Api.csproj
+
+# Apply migration (only after approval if risks exist)
+dotnet ef database update --project src/DevBlog.Api/DevBlog.Api.csproj
+```
+
+## Guardrails
+
+- **Never** run `dotnet ef database update` silently without user approval when risks are present.
+- Do not skip approval steps with "it's probably fine" reasoning.
+- Do not refactor Service/Repository layers as part of migration work — focus only on the migration itself.

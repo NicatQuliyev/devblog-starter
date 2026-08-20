@@ -1,0 +1,89 @@
+---
+description: "Commit message conventions and workflow. Use when writing or improving git commit messages."
+globs: []
+alwaysApply: false
+---
+
+# Commit Message Guidelines
+
+Write commit messages that explain **why** a change exists, not just what it touches. A reader six months from now should understand the motivation and consequence without opening the diff.
+
+## Process
+
+### 1. Gather Context
+
+Run in parallel:
+- `git status` — staged/unstaged/untracked files
+- `git diff --staged` and `git diff` — actual changes
+- `git log -10 --oneline` — match existing commit style/tone/language
+
+If the change relates to an issue or prior conversation, use that context.
+
+### 2. Determine Scope
+
+- If nothing staged: list what would be added, ask which files to stage (never `git add -A` blindly)
+- If staged and unstaged changes are unrelated: flag the mix, ask whether to split commits
+
+### 3. Analyze for Cause-and-Effect
+
+Answer from the diff and context:
+- What problem/bug/requirement motivated this change?
+- What is the direct effect (behavior before vs. after)?
+- What are second-order effects (other files that changed as a consequence)?
+
+If motivation isn't recoverable, ask one short question rather than inventing a reason.
+
+### 4. Message Structure
+
+```
+<type>: <concise imperative summary, ≤70 chars>
+
+<Why this change was needed — the problem/constraint/motivation>
+
+<What changed and how it addresses the why — the mechanism>
+
+<Consequences: what this affects, unblocks, or what follow-up remains>
+```
+
+- `<type>` matches repo convention (e.g., `feat:`, `fix:`, `refactor:`, `docs:`)
+- Body wraps at ~72 chars, blank line between paragraphs
+- Write in the repo's language (this repo mixes Turkish and English — mirror recent commits)
+- Focus on reasoning, not a file-by-file changelog
+- Never fabricate ticket numbers, author names, or motivations
+
+### 5. Show Before Committing
+
+Draft the message and show it to the user. Only run `git commit` after confirmation.
+
+```bash
+git commit -m "$(cat <<'EOF'
+<drafted message>
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+EOF
+)"
+```
+
+If user only asked for message text (not a commit), output the message without staging or committing.
+
+## Example
+
+```
+feat: add slug uniqueness check to post creation
+
+PostService.CreatePostAsync now validates that the requested slug doesn't
+already exist before creating a new post. Previously, duplicate slugs would
+cause a database constraint violation with an unfriendly error.
+
+The check uses IPostRepository.SlugExistsAsync and returns 409 Conflict when
+a duplicate is detected. This gives clients a clear, actionable error response.
+
+Follow-up: Consider adding slug auto-generation with suffix for duplicates.
+```
+
+## Guardrails
+
+- Never use `--amend`, `--no-verify`, or force operations
+- Never `git add -A` / `git add .` — stage named files only
+- Flag anything that looks like a secret before staging
+- If a pre-commit hook fails, fix the issue and create a new commit (don't bypass hooks)

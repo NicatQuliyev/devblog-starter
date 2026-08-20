@@ -1,0 +1,132 @@
+---
+description: "Frontend Angular conventions, patterns, and security requirements"
+globs: ["devblog-ui/**/*.ts", "devblog-ui/**/*.html", "devblog-ui/**/*.scss"]
+alwaysApply: false
+---
+
+# Frontend Development Guidelines
+
+## Component Structure
+
+Components are standalone and lazy-loaded:
+
+```typescript
+@Component({
+  selector: 'app-post-list',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './post-list.component.html',
+  styleUrl: './post-list.component.scss'
+})
+export class PostListComponent {
+  constructor(private postService: PostService) {}
+}
+```
+
+## Service Pattern
+
+Services are injectable and handle HTTP calls:
+
+```typescript
+@Injectable({ providedIn: 'root' })
+export class PostService {
+  private apiUrl = environment.apiUrl;
+
+  constructor(private http: HttpClient) {}
+
+  getPosts(page: number, pageSize: number): Observable<PagedResult<PostSummary>> {
+    return this.http.get<PagedResult<PostSummary>>(
+      `${this.apiUrl}/posts?page=${page}&pageSize=${pageSize}`
+    );
+  }
+}
+```
+
+## Routing
+
+Routes use `loadComponent` for lazy loading in `app.routes.ts`:
+
+```typescript
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./pages/post-list/post-list.component')
+      .then(m => m.PostListComponent)
+  },
+  {
+    path: 'posts/:slug',
+    loadComponent: () => import('./pages/post-detail/post-detail.component')
+      .then(m => m.PostDetailComponent)
+  }
+];
+```
+
+## Interfaces
+
+Define interfaces without `I` prefix:
+
+```typescript
+export interface PostSummary {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string;
+  publishedAt: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+```
+
+## HTTP Interceptors
+
+Functional interceptors are preferred, exported from related service files:
+
+```typescript
+// auth.service.ts
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    req = req.clone({
+      setHeaders: { Authorization: `Bearer ${token}` }
+    });
+  }
+  return next(req);
+};
+```
+
+Registered in `app.config.ts`:
+
+```typescript
+provideHttpClient(withInterceptors([authInterceptor]))
+```
+
+## Security Requirements
+
+### XSS Prevention
+
+**Critical:** Never use `[innerHTML]`, `bypassSecurityTrustHtml()`, or `DomSanitizer` for user-generated content. This is especially important for comment rendering (`AuthorName`, `Body`).
+
+The project currently uses safe template interpolation (`{{ }}`). Maintain this pattern.
+
+### Known Security Debts (do not silently fix)
+
+1. **No route guards** — No `*.guard.ts` files exist, no `canActivate` on protected routes. Backend `.RequireAuthorization()` is the only protection.
+
+2. **No token expiry check** — `AuthService.isLoggedIn()` only checks token existence, not expiration.
+
+3. **No global 401 handling** — `authInterceptor` only adds tokens; no response-side 401/403 handling with auto-logout.
+
+4. **No CSP meta tags** — `index.html` has no `Content-Security-Policy` meta tag.
+
+5. **Token in localStorage** — JWT stored in `localStorage` instead of httpOnly cookie.
+
+### When Adding New Features
+
+- Use template interpolation, not `innerHTML`
+- If adding auth-required pages, note the missing route guard (do not implement guards as part of unrelated features unless asked)
+- Handle HTTP errors gracefully in components

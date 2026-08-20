@@ -1,0 +1,86 @@
+---
+description: "Consolidated list of known technical debts. Use when reviewing code quality, planning refactoring, or understanding intentional simplifications."
+globs: []
+alwaysApply: false
+---
+
+# Known Technical Debts
+
+This project is a learning/starter project with intentional simplifications. The following debts are documented and should **not be silently fixed** without discussing with the user.
+
+## Architecture Debts
+
+### Partial Service/Repository Adoption
+
+**Target architecture:** Endpoint → Service → Repository → AppDbContext
+
+**Compliant endpoints:**
+- `GET /posts`
+- `GET /posts/search`
+- `POST /posts`
+- `POST /posts/{slug}/like`
+- `GET /comments`
+
+**Non-compliant endpoints (inject AppDbContext directly):**
+- `GET /posts/{slug}`
+- `POST /posts/{slug}/comments`
+- All `AuthEndpoint` handlers
+
+### Anonymous Response Objects
+
+Response DTOs should be named records ending with `Response`. Currently, most endpoints return anonymous `new { ... }` objects. New code must use named records.
+
+## Backend Security Debts
+
+| Debt | Location | Impact |
+|------|----------|--------|
+| Hardcoded JWT secret | `Program.cs`, `AuthEndpoint.cs` | Secret in source control |
+| CORS wildcard | `Program.cs` | Any origin can call API |
+| No input validation | All DTOs | Unbounded input accepted |
+| No rate limiting | All endpoints | Brute-force, spam vulnerable |
+| No security headers | `Program.cs` | Missing HSTS, CSP, X-Frame-Options |
+| No global exception handler | `Program.cs` | Stack traces may leak |
+| No role-based authorization | Auth setup | `Role` claim defined but unused |
+
+### Resolved Debts
+
+- ~~Password base64 encoding~~ → Now uses `PasswordHasher<User>` (PBKDF2-HMACSHA256)
+- ~~No slug uniqueness check~~ → `PostService.CreatePostAsync` checks via `SlugExistsAsync`
+
+## Frontend Security Debts
+
+| Debt | Location | Impact |
+|------|----------|--------|
+| No route guards | `app.routes.ts` | No client-side auth protection |
+| No CSP meta tag | `index.html` | XSS mitigation missing |
+| No token expiry check | `auth.service.ts` | Expired tokens used |
+| No global 401 handling | `authInterceptor` | No auto-logout on auth failure |
+| Token in localStorage | `auth.service.ts` | XSS can steal token |
+| No dependency audit script | `package.json` | No `npm audit` automation |
+
+## Infrastructure Debts
+
+| Debt | Location | Impact |
+|------|----------|--------|
+| No CI/CD | `.github/workflows/` | Placeholder only |
+| No automated tests | Entire repo | No test coverage |
+| No Dependabot | `.github/` | No automated security updates |
+
+## Intentional Design Decisions (Not Debts)
+
+These are conscious choices, not bugs to fix:
+
+- **`POST /posts/{slug}/comments` is anonymous** — Guest comments are a feature. No registration endpoint exists; the only user is seeded admin. Protecting comments would mean "only admin can comment."
+
+- **Stateless JWT without revocation** — Trade-off for simplicity. Token blacklisting would require persistent storage.
+
+## When Working on This Codebase
+
+1. **Do not silently fix debts** — Discuss with user before refactoring
+2. **New code follows target architecture** — Even if neighboring code doesn't
+3. **Reference existing patterns** — But don't copy non-compliant patterns
+4. **Note debts in PRs** — If a change touches debt-adjacent code
+
+## Verification
+
+Before reporting a debt as still present, verify in code. CLAUDE.md or this list may be outdated. If code differs from documentation, note the discrepancy.

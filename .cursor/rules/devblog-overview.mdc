@@ -1,0 +1,50 @@
+---
+description: "DevBlog Starter project overview, stack, and run commands"
+globs: []
+alwaysApply: true
+---
+
+# DevBlog Starter Overview
+
+DevBlog Starter is a sample blog application with JWT authentication. It is a learning/starter project, not production-ready. Code sections marked with `// TODO` are intentional simplifications (see Known Debts).
+
+## Stack
+
+- **Backend:** `src/DevBlog.Api` — .NET 9 Minimal API, EF Core, SQLite, JWT bearer auth
+- **Frontend:** `devblog-ui` — Angular 22, standalone components, RxJS, Taiga UI
+
+## Run Commands
+
+### Backend
+
+```bash
+dotnet run --project src/DevBlog.Api/DevBlog.Api.csproj  # Runs API (applies migrations + seed on startup)
+dotnet build DevBlog.slnx                                # Build solution
+```
+
+Runs on `https://localhost:56266` / `http://localhost:56267` (see `Properties/launchSettings.json`).
+
+### EF Core Migrations
+
+```bash
+dotnet ef migrations add <Name> --project src/DevBlog.Api/DevBlog.Api.csproj
+dotnet ef database update --project src/DevBlog.Api/DevBlog.Api.csproj
+```
+
+Migrations are auto-applied on startup (`db.Database.Migrate()` in `Program.cs`). `DataSeeder.Seed(db)` adds admin user + sample data on first run (skipped if any user exists).
+
+### Frontend
+
+```bash
+cd devblog-ui
+npm install
+npm start          # ng serve (development, default http://localhost:4200)
+npm run build      # ng build (production)
+npm run watch      # ng build --watch --configuration development
+```
+
+## Important Notes
+
+- Root `README.md` mentions .NET 10, but `DevBlog.Api.csproj` targets `net9.0` — trust the `.csproj`, not the README.
+- `docs/` and `.github/workflows/` currently contain placeholder READMEs only — no CI/CD is set up yet.
+- No automated tests exist in this repo (see `test-strategy.mdc` for target strategy).

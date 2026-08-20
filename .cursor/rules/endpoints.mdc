@@ -1,0 +1,109 @@
+---
+description: "Guidelines for creating new API endpoints following target architecture"
+globs: ["src/DevBlog.Api/Endpoints/**/*.cs"]
+alwaysApply: false
+---
+
+# Creating New Endpoints
+
+When adding new endpoints to DevBlog Starter, follow the target architecture: **Endpoint → Service → Repository → AppDbContext**. Some existing endpoints don't follow this (known debt) — new code must not repeat that pattern.
+
+## Process
+
+### 1. Analysis (Before Writing Code)
+
+Determine which existing feature the route belongs to (`Posts`, `Comments`, `Auth`, or a new resource).
+
+Read existing files for style consistency:
+- `Endpoints/*.cs`
+- `Services/*.cs`
+- `Repositories/*.cs`
+- `Models/*.cs`
+
+Answer these questions:
+- **Authorization:** Does this endpoint need `.RequireAuthorization()`? Content creation/modification typically does.
+- **Request/Response shape:** What fields are required in the request? What should the response contain?
+- **Input validation:** What constraints apply (length, format, required fields)?
+- **New model/migration:** Does this require database changes?
+
+### 2. Plan Before Implementation
+
+Document before writing code:
+- Route and HTTP method
+- Target endpoint file (existing or new `<Feature>Endpoint.cs`)
+- Request DTO name/fields (`<Verb><Feature>Request`)
+- Response DTO name/fields (must end with `Response`)
+- Authorization decision and rationale
+- Service method signature (`I<Feature>Service`)
+- Repository method signature (`I<Feature>Repository`)
+- Input validation rules
+- Whether new model/migration is needed
+- Whether DI registration is needed
+
+### 3. Implementation Order
+
+1. **Model/Migration** (if needed) — Follow `ef-migrations.mdc` safety checklist
+2. **Repository** — Add interface method to `I<Feature>Repository`, implement in `<Feature>Repository`
+3. **Service** — Add interface method to `I<Feature>Service`, implement in `<Feature>Service` with business logic and validation
+4. **Endpoint** — Add `app.Map<Method>(...)` handler with model binding, auth, service call, response mapping
+5. **DI Registration** — Add `AddScoped<I..., ...>()` to `Program.cs` if new Service/Repository
+6. **Build Verification** — Run `dotnet build DevBlog.slnx` to verify
+
+## Code Patterns
+
+### Endpoint Handler
+
+```csharp
+app.MapPost("/posts/{slug}/archive", async (
+    string slug,
+    ClaimsPrincipal user,
+    IPostService postService) =>
+{
+    var userId = int.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    var result = await postService.ArchivePostAsync(slug, userId);
+    return result is null 
+        ? Results.NotFound() 
+        : Results.Ok(result);
+})
+.RequireAuthorization();
+```
+
+### DTOs (at bottom of endpoint file)
+
+```csharp
+public record ArchivePostRequest(string Reason);
+public record ArchivePostResponse(string Slug, DateTime ArchivedAt);
+```
+
+### Service Method
+
+```csharp
+public async Task<ArchivePostResponse?> ArchivePostAsync(string slug, int userId)
+{
+    var post = await _postRepository.GetBySlugAsync(slug);
+    if (post is null || post.AuthorId != userId)
+        return null;
+    
+    post.IsArchived = true;
+    post.ArchivedAt = DateTime.UtcNow;
+    await _postRepository.UpdateAsync(post);
+    
+    return new ArchivePostResponse(post.Slug, post.ArchivedAt.Value);
+}
+```
+
+## Checklist
+
+- [ ] `AppDbContext` is NOT injected into the endpoint
+- [ ] Namespaces follow convention (`DevBlog.Api.Endpoints`, `.Services`, `.Repositories`)
+- [ ] Request/Response DTOs are records, defined in endpoint file
+- [ ] Response DTO ends with `Response` (not anonymous `new {}`)
+- [ ] Authorization decision is explicit (protected or intentionally public)
+- [ ] Minimal input validation is in Service layer
+- [ ] If adding to existing feature, style matches sibling code
+
+## Do Not
+
+- Reference non-compliant existing endpoints as justification (e.g., "GET /posts/{slug} uses AppDbContext, so I will too")
+- Implement repo-wide infrastructure (validation framework, rate limiting) as part of adding a single endpoint
+- Create migrations without following `ef-migrations.mdc` safety process

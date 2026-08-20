@@ -1,0 +1,65 @@
+---
+description: "Naming conventions for backend C# and frontend Angular/TypeScript code"
+globs: []
+alwaysApply: true
+---
+
+# Naming Conventions
+
+## Backend (C#)
+
+### Namespaces
+
+`DevBlog.Api`, `DevBlog.Api.Data`, `DevBlog.Api.Endpoints`, `DevBlog.Api.Models`, `DevBlog.Api.Services`, `DevBlog.Api.Repositories`
+
+### Classes
+
+- PascalCase: `Post`, `User`, `Comment`, `AppDbContext`, `DataSeeder`
+- Endpoint classes: `<Feature>Endpoint` as static class in `Endpoints/`, single `Map(WebApplication app)` method
+
+### DTOs
+
+- Defined as `record` types at the bottom of the endpoint file where they're used (not in separate files)
+- Request DTOs: `<Verb><Feature>Request` (e.g., `CreatePostRequest`, `CreateCommentRequest`, `LoginRequest`)
+- Response DTOs: **Must end with `Response`** (e.g., `CreatePostResponse`, `LoginResponse`)
+- Note: Existing code returns anonymous `new { ... }` objects — this is known debt. New code must use named `Response` records.
+
+### Migrations
+
+Timestamp prefix + PascalCase descriptive name: `20260703143649_InitialCreate`
+
+### Properties
+
+- PascalCase
+- `Nullable` enabled
+- Default values via `= ""` or `= null!`
+
+## Frontend (Angular/TypeScript)
+
+### File Names
+
+kebab-case following Angular conventions:
+- Components: `<name>.component.ts` / `.html` / `.scss`
+- Services: `<name>.service.ts`
+
+### Class Names
+
+PascalCase + suffix: `PostListComponent`, `AuthService`, `PostService`
+
+### Interfaces
+
+- PascalCase without `I` prefix: `PostSummary`, `PagedResult<T>`, `PostDetail`, `Comment`
+
+### Folder Structure
+
+- Route page components: `pages/<feature>/`
+- Injectable services: `services/`
+
+### Interceptors
+
+- Functional interceptors named `<name>Interceptor`
+- Exported from the related service file: `authInterceptor` in `auth.service.ts`
+
+### Routes
+
+Lazy-loaded via `loadComponent` in `app.routes.ts`

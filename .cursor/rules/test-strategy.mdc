@@ -1,0 +1,97 @@
+---
+description: ""
+globs: []
+alwaysApply: false
+---
+
+# Test Strategy
+
+This rule is manually invoked via `@test-strategy`. Use when adding tests or discussing test coverage.
+
+## Current State
+
+**No automated tests exist in this repo.**
+
+### Backend
+- `DevBlog.slnx` contains only `DevBlog.Api` — no test project
+- `dotnet test` has no target to run
+- No `*.Tests` project exists
+
+### Frontend
+- `angular.json` has no `test` architect configured
+- No `*.spec.ts` files exist
+- `ng test` will not work
+
+## Target Strategy
+
+### Backend
+
+- **Framework:** xUnit
+- **Coverage target:** At least 70%
+- **Integration tests:** All endpoints covered via `WebApplicationFactory`
+  - `PostsEndpoint` (all routes)
+  - `CommentsEndpoint` (all routes)
+  - `AuthEndpoint` (all routes)
+  - `ChatEndpoint`
+
+### Frontend
+
+- **Framework:** Angular default (Karma/Jasmine)
+- Component and service tests
+
+## Before Adding Tests
+
+If asked to add tests, first set up the test infrastructure:
+
+### Backend Test Project
+
+```bash
+dotnet new xunit -n DevBlog.Api.Tests -o tests/DevBlog.Api.Tests
+dotnet sln DevBlog.slnx add tests/DevBlog.Api.Tests/DevBlog.Api.Tests.csproj
+```
+
+Add reference to main project:
+```bash
+dotnet add tests/DevBlog.Api.Tests/DevBlog.Api.Tests.csproj reference src/DevBlog.Api/DevBlog.Api.csproj
+```
+
+Add `Microsoft.AspNetCore.Mvc.Testing` for integration tests:
+```bash
+dotnet add tests/DevBlog.Api.Tests/DevBlog.Api.Tests.csproj package Microsoft.AspNetCore.Mvc.Testing
+```
+
+### Frontend Test Setup
+
+```bash
+cd devblog-ui
+ng generate config karma
+```
+
+Then add test configuration to `angular.json`.
+
+## Integration Test Pattern
+
+```csharp
+public class PostsEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+{
+    private readonly HttpClient _client;
+
+    public PostsEndpointTests(WebApplicationFactory<Program> factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task GetPosts_ReturnsOk()
+    {
+        var response = await _client.GetAsync("/posts");
+        response.EnsureSuccessStatusCode();
+    }
+}
+```
+
+## Do Not
+
+- Assume test commands work without verifying infrastructure exists
+- Add tests to non-existent test projects
+- Create tests that depend on production database (use in-memory or test database)

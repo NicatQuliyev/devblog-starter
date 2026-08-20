@@ -1,0 +1,120 @@
+---
+description: "Backend .NET conventions, patterns, and security requirements"
+globs: ["src/DevBlog.Api/**/*.cs"]
+alwaysApply: false
+---
+
+# Backend Development Guidelines
+
+## Endpoint Structure
+
+Endpoint classes are static, one per feature, with a single `Map(WebApplication app)` method:
+
+```csharp
+public static class PostsEndpoint
+{
+    public static void Map(WebApplication app)
+    {
+        app.MapGet("/posts", async (IPostService postService) => { ... });
+        app.MapPost("/posts", async (CreatePostRequest req, IPostService postService) => { ... })
+            .RequireAuthorization();
+    }
+}
+
+public record CreatePostRequest(string Title, string Content, string Slug);
+public record CreatePostResponse(int Id, string Slug);
+```
+
+### Key Rules
+
+1. **Inject Services, not `AppDbContext`** — Endpoints must depend on `IXxxService`, never `AppDbContext` directly.
+2. **DTOs as records** — Define Request/Response records at the bottom of the endpoint file.
+3. **Response naming** — Response records must end with `Response` (e.g., `CreatePostResponse`).
+
+## Service Layer
+
+Services contain business logic and orchestration:
+
+```csharp
+public interface IPostService
+{
+    Task<PostDto?> GetBySlugAsync(string slug);
+    Task<CreatePostResponse> CreatePostAsync(CreatePostRequest request, int authorId);
+}
+
+public class PostService : IPostService
+{
+    private readonly IPostRepository _postRepository;
+    
+    public PostService(IPostRepository postRepository)
+    {
+        _postRepository = postRepository;
+    }
+    
+    public async Task<CreatePostResponse> CreatePostAsync(CreatePostRequest request, int authorId)
+    {
+        if (await _postRepository.SlugExistsAsync(request.Slug))
+            throw new InvalidOperationException("Slug already exists");
+        
+        var post = await _postRepository.CreateAsync(...);
+        return new CreatePostResponse(post.Id, post.Slug);
+    }
+}
+```
+
+## Repository Layer
+
+Repositories are the only layer accessing `AppDbContext`:
+
+```csharp
+public interface IPostRepository
+{
+    Task<Post?> GetBySlugAsync(string slug);
+    Task<bool> SlugExistsAsync(string slug);
+    Task<Post> CreateAsync(Post post);
+}
+
+public class PostRepository : IPostRepository
+{
+    private readonly AppDbContext _db;
+    
+    public PostRepository(AppDbContext db)
+    {
+        _db = db;
+    }
+}
+```
+
+## Authorization
+
+- Use `.RequireAuthorization()` for protected endpoints (content creation/modification).
+- `POST /posts/{slug}/comments` is **intentionally anonymous** (guest comments) — do not add auth here.
+- Role-based authorization via `Role` claim is available but not currently used (known debt).
+
+## Security Considerations
+
+### Input Validation
+
+No validation framework is set up yet (known debt). For new endpoints, add minimal hand-written validation in the Service layer:
+
+```csharp
+if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Length > 200)
+    throw new ArgumentException("Invalid title");
+```
+
+### Rate Limiting
+
+No rate limiting exists (known debt). When adding anonymous write endpoints, note this gap but do not implement rate limiting as part of unrelated features.
+
+### Parameterized Queries
+
+Always use EF Core LINQ — never raw SQL with string concatenation. EF Core parameterizes queries automatically.
+
+## DI Registration
+
+Register new services/repositories in `Program.cs`:
+
+```csharp
+builder.Services.AddScoped<IPostService, PostService>();
+builder.Services.AddScoped<IPostRepository, PostRepository>();
+```

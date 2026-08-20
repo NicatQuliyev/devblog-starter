@@ -1,0 +1,166 @@
+---
+description: "OWASP-based security audit checklist for backend and frontend. Use when performing security review, vulnerability assessment, or OWASP compliance check."
+globs: []
+alwaysApply: false
+---
+
+# Security Audit Checklist
+
+This rule provides an OWASP Top 10 (2021) based security audit checklist for DevBlog Starter. Use for full-repo audits or targeted endpoint reviews.
+
+## Scope Modes
+
+### Full Repo Mode
+Scan all backend (`src/DevBlog.Api/`) and frontend (`devblog-ui/src/`) code.
+
+### Single Endpoint Mode
+When targeting a specific endpoint:
+- Deep-dive the endpoint file (`Endpoints/*.cs`)
+- Include the frontend code that calls it (service method + consuming component)
+- Note general findings (CORS, middleware) only if directly relevant
+
+## Backend Checklist (OWASP Top 10)
+
+### A01 Broken Access Control
+- [ ] `.RequireAuthorization()` on appropriate endpoints
+- [ ] Role claim (`Role`) usage (currently unused — known debt)
+- [ ] IDOR risks (accessing resources by ID without ownership check)
+
+### A02 Cryptographic Failures
+- [ ] Password hashing (PBKDF2 via `PasswordHasher<User>` — implemented)
+- [ ] JWT signing secret hardcoded in `Program.cs` and `AuthEndpoint.cs` (known debt)
+
+### A03 Injection
+- [ ] EF Core LINQ queries are parameterized (no raw SQL with concatenation)
+- [ ] User input not directly embedded in queries
+
+### A04 Insecure Design
+- [ ] Input validation mechanism (none exists — known debt)
+- [ ] Rate limiting (none exists — known debt)
+- [ ] Slug uniqueness (implemented via `PostService.CreatePostAsync`)
+
+### A05 Security Misconfiguration
+- [ ] CORS policy (`AllowAnyOrigin/Method/Header` — known debt)
+- [ ] Security headers middleware (none — known debt)
+- [ ] Development error details exposure
+
+### A06 Vulnerable Components
+- Run: `dotnet list package --vulnerable --include-transitive --project src/DevBlog.Api/DevBlog.Api.csproj`
+- Dependabot not configured (known debt)
+
+### A07 Authentication Failures
+- [ ] JWT validation parameters (`ValidateIssuer`, `ValidateAudience`, `ValidateLifetime`)
+- [ ] Signing algorithm fixed (no `alg: none` vulnerability)
+- [ ] Token expiration reasonable
+- [ ] Brute-force protection (none — known debt)
+- Token revocation not implemented (stateless JWT trade-off, not a bug)
+
+### A08 Software Integrity
+- [ ] CI/CD pipeline (placeholder only — known debt)
+- [ ] Dependency verification
+
+### A09 Logging/Monitoring
+- [ ] Failed auth attempts logged
+- [ ] Global exception handler (none — known debt)
+
+### A10 SSRF
+- [ ] User-input-driven outbound HTTP requests (likely none)
+
+## JWT Deep Check
+
+```csharp
+// Check in Program.cs → TokenValidationParameters
+ValidateIssuer = true,
+ValidateAudience = true,
+ValidateLifetime = true,
+ValidateIssuerSigningKey = true,
+IssuerSigningKey = new SymmetricSecurityKey(...),
+ClockSkew = TimeSpan.Zero
+```
+
+Verify algorithm is fixed, not read from token header.
+
+## Secrets Scan
+
+Search for hardcoded secrets:
+- `password\s*=`
+- `apikey`, `api_key`, `secret`
+- `BEGIN PRIVATE KEY`
+- `Data Source=.*Password=`
+
+Check `appsettings*.json`, `.env`, `launchSettings.json`.
+
+## Frontend Checklist
+
+### XSS Prevention
+- [ ] No `[innerHTML]` or `bypassSecurityTrustHtml()` usage
+- [ ] No `DomSanitizer` for user content (especially comments)
+
+Currently safe (uses `{{ }}` interpolation).
+
+### Route Guards
+- [ ] `*.guard.ts` files (none — known debt)
+- [ ] `canActivate` on protected routes (none — known debt)
+
+### Token Security
+- [ ] Token expiry check in `isLoggedIn()` (missing — known debt)
+- [ ] Global 401/403 handling in interceptor (missing — known debt)
+
+### CSP
+- [ ] `Content-Security-Policy` meta tag in `index.html` (missing — known debt)
+
+### Dependencies
+- Run: `cd devblog-ui && npm audit`
+
+### Build Security
+- [ ] Source maps disabled for production (`angular.json` → `sourceMap`)
+- [ ] No secrets in `environment*.ts`
+- [ ] Third-party scripts have SRI integrity attributes
+
+## Known Debts (Verify Current State)
+
+Before reporting these as findings, verify they still exist in code. CLAUDE.md may be outdated.
+
+| Debt | Status |
+|------|--------|
+| Hardcoded JWT secret | Verify in `Program.cs`, `AuthEndpoint.cs` |
+| CORS wildcard | Verify in `Program.cs` |
+| No input validation | Verify no validation framework added |
+| No rate limiting | Verify no rate limiter middleware |
+| No security headers | Verify no header middleware |
+| No global exception handler | Verify no `UseExceptionHandler` |
+| No frontend route guards | Verify no `*.guard.ts` |
+| No CSP | Verify `index.html` |
+| Token in localStorage | Verify `auth.service.ts` |
+| No token expiry check | Verify `isLoggedIn()` |
+
+## Report Format
+
+```markdown
+## Security Audit — [Full Repo / <Endpoint>]
+
+### Critical
+- [OWASP Category] Finding — `file:line` — Impact — Recommendation
+
+### High
+...
+
+### Medium
+...
+
+### Low / Informational
+...
+
+### Dependency Scan Results
+<dotnet list package --vulnerable and npm audit summaries>
+
+### Known Debts (Verified)
+- Item — Status: still present / resolved (CLAUDE.md outdated)
+```
+
+## Guardrails
+
+- Do not fix findings without explicit user approval
+- `POST /posts/{slug}/comments` being anonymous is intentional, not a vulnerability
+- Stateless JWT (no revocation) is a trade-off, not a critical bug
+- Filter false positives in secrets scan (SQLite paths, test data)
